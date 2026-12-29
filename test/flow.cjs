@@ -51,7 +51,17 @@ require('./harness.cjs')(async()=>{
  }
  assert.ok(summary.complete);assert.equal(readSave().run,null);assert.equal(book.crowns,1)
  menuSnap('win');home()
- click('生存挑战');click('开始对战');await next();skipIntro();fighters[0].hp=52;fighters[1].hp=0;step(375)
+ click('街机挑战');click('开始对战');await next()
+ for(let r=1;r<=2;r++){skipIntro();fighters[0].hp=0;step(375)}
+ assert.equal(view,'results');menuSnap('defeat')
+ const saved=readSave().run
+ click('针对练习');await next();assert.equal(mode,'practice')
+ type('KeyJ');type('KeyK');type('KeyI');step(240);assert.ok(lessonDone)
+ snap('retry');const btn=targets.find(t=>t.name==='返回再战');assert.ok(btn);btn.fn();await next()
+ assert.equal(mode,'arcade');assert.deepEqual(readSave().run,saved)
+ home()
+ click('生存挑战');click('开始对战');assert.equal(view,'confirm')
+ click('保留进度');assert.deepEqual(readSave().run,saved);click('开始对战');click('开始新挑战');await next();skipIntro();fighters[0].hp=52;fighters[1].hp=0;step(375)
  assert.equal(book.run.health,67);click('下一战   ›');await next();assert.equal(fighters[0].hp,67)
  skipIntro();fighters[0].hp=0;step(375);assert.equal(book.run,null);home()
  click('科学试炼');click('›');menuSnap('trials');click('开始对战');await next()

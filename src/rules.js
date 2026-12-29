@@ -13,7 +13,7 @@ const profiles = [
 ]
 const trials=[
  ['失重实验','引力减弱，跳跃更高，滞空更久。'],
- ['时间膨胀','每隔 8 秒进入持续 2 秒的慢速区间。'],
+ ['时间膨胀','每 10 秒的最后 2 秒，双方动作放慢。'],
  ['电磁风暴','地面亮起预警，离开闪电区域或跃起避开。'],
  ['奇点边界','擂台中心持续吸引双方，翻滚可挣脱。'],
  ['能量守恒','受击额外回气，开场即有 100 点能量。']
@@ -62,7 +62,7 @@ function setupRound(){
  if(mode==='survival'&&activeRun)fighters[0].hp=activeRun.health
  if(boss){fighters[1].hp=fighters[1].maxHP=125;fighters[1].mp=75}
  for(const p of fighters){
-  colors[p.i]=palette[p.id];names[p.i]=roster[p.id];moves[p.i]=skills[p.id]
+  colors[p.i]=pick===cpu?(p.i?'#78dfff':'#ffd069'):palette[p.id];names[p.i]=roster[p.id];moves[p.i]=skills[p.id]
  }
  stageNo=1+((round-1+(activeRun?.index||0)+(mode==='trial'?trial:0))%3)
  stormX=720;stormTick=0

@@ -163,7 +163,13 @@ function motion(p,dt){
    }
   }
   if(!cuts.some(s=>s.p===p))p.atk=Math.max(0,p.atk-dt)
-  if(!p.atk&&!p.hit){p.recover=isLight(p.type)?.105:.09;stat[p.i].misses++}
+  if(!p.atk&&!p.hit){
+   // Only an actual miss can add vulnerability. Clean strings keep their cancel timing.
+   const predictable=isLight(p.type)&&p.pattern>=3
+   p.recover=predictable?.29:isLight(p.type)?.105:.09
+   if(predictable)tell(p,'重复轻击挥空',.36)
+   stat[p.i].misses++
+  }
  }
  p.x=cap(p.x,90,1350)
  p.brace=cap((p.brace||0)+(p.block?12:-9)*dt,0,1)
@@ -268,7 +274,9 @@ function resolveHit(e,trade){
   else if(p.second){q.stun=.28;q.v=45}
   else if(light&&q.taken>=3){
    // Capped by victim state, independent of whether the attacker cancelled or completed a move.
-   q.stun=.185;p.atk=Math.max(p.atk,.385);p.total=Math.max(p.total,p.atk+.04)
+   q.stun=.185
+   // Stretch only the remaining animation. Changing the hit pose would replay its wind-up.
+   if(p.atk>0&&p.atk<.385){p.total*=.385/p.atk;p.atk=.385}
    p.push=-dir*48
   }
   if(sup){flash=.145;shake=26}
@@ -277,7 +285,7 @@ function resolveHit(e,trade){
   if(!trade){
    q.count=q.chain=0;q.chainKeys=''
    p.clean=true;p.afterHit=0;p.count=combo+1;p.chain=q.stun
-   p.chainKeys=(combo?p.chainKeys:'')+k
+   if(!second)p.chainKeys=(combo?p.chainKeys:'')+k
    p.comboDamage=(combo?p.comboDamage||0:0)+damage
    s.peak=Math.max(s.peak,p.comboDamage);s.max=Math.max(s.max,p.count)
   }

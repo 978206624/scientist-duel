@@ -1,4 +1,5 @@
 // Reactive CPU. A visible wind-up starts a reaction timer. Prediction uses prior attacks.
+function punishable(q){return !!(q.recover||q.atk&&q.atk/q.total<.52&&!q.clean)}
 function think(p,q){
  const d=Math.abs(p.x-q.x)
  if(mode==='practice'&&(lesson||dummy!==3)){
@@ -19,7 +20,11 @@ function think(p,q){
    p.tried=p.serial
    if(rng()<(boss?.96:level.link)&&p.count<(easy?2:fast?5:3)){
     p.intent=''
-    p.action=isLight(p.type)?p.lights<2&&fast?'n':'k':isHeavy(p.type)&&p.mp>=50?'i':p.type==='i'&&p.mp>=100?'o':''
+    if(isLight(p.type)){
+     p.action=p.lights<2&&fast?'n':'k'
+     if(mode==='arcade'&&p.id===7&&p.lights<3)p.action=p.type==='j'?'n':'j'
+     if(mode==='arcade'&&p.id===4)p.action=p.level<2?'n':'k'
+    }else p.action=isHeavy(p.type)&&p.mp>=50?'i':p.type==='i'&&p.mp>=100?'o':''
    }
   }
   return
@@ -44,6 +49,40 @@ function think(p,q){
  const r=rng(),spam=q.pattern>=2&&clock-q.lastAttack<.94
  p.keys={};p.intent=''
  if(easy&&r<.26)return
+ // After observing three identical attempts, a hard opponent can wait outside
+ // light range or punish with meter. No access to buffered player commands.
+ if(fast&&spam&&q.pattern>=3&&!p.y&&isLight(q.lastKey)){
+  // Work from the last committed technique. A roll can be caught by a throw on recovery.
+  const reach=(q.skill?.range||210)+Math.max(0,q.skill?.dash||0)+24
+  if((q.stun||q.recover>.09||q.atk&&q.hit&&q.atk>.2)&&d<285){
+   p.intent=d>174?'前':'';p.action=d<160?'k':'n';return
+  }
+  if(p.mp>=100){p.action='o';return}
+  if(p.mp>=50&&d>=reach&&d<=630){p.action='i';return}
+  if(d<346){
+   if(d>reach+6&&d>260){
+    p.keys[p.dir===1?'d':'a']=true;p.thinkAt=clock+.074;return
+   }
+   if(!p.rollCD&&d>162&&r<.55){p.action='h';return}
+   if(d<171&&clock-p.lastGuard<.34){p.action='u';return}
+   if(!p.parryCD&&d<=reach){
+    p.keys.l=true;p.parry=.12;p.parryCD=.67;p.thinkAt=clock+.14;return
+   }
+   if(d<=reach&&(!punishable(q)||p.guardLag)){
+    p.keys.l=true;p.thinkAt=clock+.078;return
+   }
+   p.intent='前';p.action='n';return
+  }
+ }
+ if(mode==='arcade'&&!p.y){
+  if(p.id===3&&d<245&&r<.36){p.action='k';return}
+  if(p.id===9&&d<296&&r<.45&&!(clock-p.lastGuard<=.4)){
+   p.keys.l=true;p.thinkAt=clock+.28;return
+  }
+  if(p.id===4&&d<224&&r<.48){p.action=p.level>0?'k':'n';return}
+  if(p.id===7&&d<226&&r<.5){p.action=p.element==='F'?'n':'j';return}
+  if(boss&&d>264&&d<640&&p.mp>=50&&r<.64){p.action=p.mp>=100?'o':'i';return}
+ }
  if(d>370){
   if(p.mp>=50&&r<(easy?.05:.15)){p.action=p.mp>=100?'o':'i';return}
   p.keys[p.dir===1?'d':'a']=true;p.run=!easy&&r>.24
@@ -54,7 +93,7 @@ function think(p,q){
  if(!easy&&spam&&d<270&&q.atk&&!q.hit&&r<.74){
   p.keys[q.skill?.direction==='下'&&q.skill?.foot?'s':'l']=true;p.thinkAt=clock+.16;return
  }
- const punish=q.recover||q.atk&&q.atk/q.total<.52&&!q.clean||clock-p.lastGuard<.37
+ const punish=punishable(q)||clock-p.lastGuard<.37
  if(!easy&&(punish||spam)&&d<350){
   if(d>267&&p.mp>=50&&fast)p.action='i'
   else {p.intent=d>185?'前':'';p.action=d>255?'m':r<.32?'k':'n'}

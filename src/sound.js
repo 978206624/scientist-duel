@@ -1,7 +1,12 @@
 function unlockSound(){
  if(!window.AudioContext)return
- if(!audioCtx){audioCtx=new AudioContext();master=audioCtx.createGain();master.connect(audioCtx.destination);syncVolume()}
- if(!muted&&audioCtx.state==='suspended')audioCtx.resume()
+ if(!audioCtx){
+  try{
+   const ac=new window.AudioContext(),volume=ac.createGain()
+   volume.connect(ac.destination);master=volume;audioCtx=ac;syncVolume()
+  }catch{return}
+ }
+ if(!muted&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})
 }
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,unlockSound,{capture:true})
 function impactSound(level){
@@ -24,7 +29,7 @@ function note(f,d,g,w='triangle',end=f){
  const a=audioCtx,o=a.createOscillator(),v=a.createGain(),t=a.currentTime
  o.type=w;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(end,t+d)
  v.gain.value=.0001;v.gain.linearRampToValueAtTime(g,t+.009);v.gain.exponentialRampToValueAtTime(.0001,t+d)
- o.connect(v).connect(a.destination);o.start();o.stop(t+d)
+ o.connect(v).connect(master);o.start();o.stop(t+d)
 }
 setInterval(()=>{
  if(view!=="fight"||!prefs.music||muted||paused||ended)return
@@ -52,7 +57,9 @@ function syncVolume(){
  if(master)master.gain.value=muted?0:[0,.18,.4,.7,1][prefs.volume]
 }
 function toggleSound(){
- prefs.sound=!prefs.sound;syncVolume()
- if(!muted&&audioCtx?.state==='suspended')audioCtx.resume()
+ prefs.sound=!prefs.sound
+ if(prefs.sound&&!prefs.volume)prefs.volume=3
+ syncVolume()
+ if(!muted)unlockSound()
  persist();dirty=true
 }

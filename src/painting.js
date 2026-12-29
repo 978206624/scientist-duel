@@ -632,10 +632,11 @@ function burst(p){
 }
 
 function arena(dt){
-if(cuts[0]?.captured){c.drawImage(frozenStage,0,0);cinematic(cuts[0]);return}
+if(cuts[0]?.captured){c.drawImage(frozenStage,0,0);return}
 if(cuts.length)dt=0
 c.save()
 if(prefs.shake&&zoom>.001){c.translate(-focus*zoom,-440*zoom);c.scale(1+zoom,1+zoom)}
+if(!prefs.shake)shake=0
 if(prefs.shake&&shake>.3){
  const dx=shake*Math.sin(shake*7),dy=shake*.55*Math.cos(shake*4)
  c.translate(dx,dy);shake*=Math.exp(-15*dt)
@@ -682,6 +683,13 @@ for(let p of order){
   c.translate(-p.x,-623);fighter(p);c.restore();entrance(p,true)
  }else fighter(p)
 }
+if(pick===cpu&&phase==='fight'){
+ for(const p of fighters){
+  const y=Math.max(175,258-p.y)
+  tile(p.x-37,y,74,33,ink,colors[p.i],2)
+  label(p.i?mode==='local'?'2P':'CPU':'1P',p.x,y+24,20,colors[p.i])
+ }
+}
 if(!prefs.lite)for(let p of casting){
 
  c.save()
@@ -714,6 +722,11 @@ for(let f of fx){
 }
 c.restore()
 fx=fx.filter(f=>f.t>0)
+if(cuts.length){
+ // Reuse the same frame throughout the cut-in. The HUD draws the overlay only once.
+ stageContext.drawImage(canvas,0,0,1440,810)
+ cuts[0].captured=true
+}
 }
 function renderSize(w){
  canvas.width=w;canvas.height=w*9/16;c.setTransform(w/1440,0,0,w/1440,0,0)

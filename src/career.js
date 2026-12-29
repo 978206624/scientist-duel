@@ -81,8 +81,23 @@ function resumeRun(){
  if(!book.run)return
  activeRun={...book.run};mode=activeRun.kind;pick=activeRun.player;begin()
 }
-function startPractice(n){
- lesson=n;dummy=0;begin()
+// A short optional drill after a loss keeps the previous challenge checkpoint intact.
+let rematch=null
+function coachAfterLoss(){
+ rematch={kind:mode,run:activeRun,trial}
+ lesson=stat[1].blocks>=3?2:stat[0].max<3?3:1
+ activeRun=null;mode='practice';dummy=0;begin()
+}
+function replayAfterDrill(){
+ const saved=rematch
+ if(!saved)return
+ rematch=null;mode=saved.kind;trial=saved.trial;activeRun=saved.run
+ if(mode==='survival')startRun()
+ else begin()
+}
+function stageTip(i){
+ const id=routeId(i,pick)
+ return id===route[i]?tips[i]:profiles[id][3]
 }
 async function begin(){
  if(view==='loading')return
@@ -136,7 +151,7 @@ function finishMatch(){
  }
  const badges=milestones.filter((m,i)=>!before[i]&&m[2](book)).map(m=>m[0])
  summary={victory,result,newBest,badges,complete,progress,
-   tip:stat[0].low>=2?'下段攻击较多，试着按住蹲防。':stat[1].throws>=2?'对手喜欢近身投技，用跳跃或翻滚避开。':stat[0].misses>=4?'挥空较多，等靠近后再用轻击起手。':profiles[cpu][2+1]}
+   tip:stat[0].low>=2?'下段攻击较多，试着按住蹲防。':stat[1].throws>=2?'对手喜欢近身投技，用跳跃或翻滚避开。':stat[0].misses>=4?'挥空较多，等靠近后再用轻击起手。':profiles[cpu][3]}
  openView('results')
 }
 function pauseMatch(){
@@ -145,6 +160,6 @@ function pauseMatch(){
 }
 function resumeMatch(){clearInputs();paused=false;openView('fight')}
 function home(){
- runningToken++;activeRun=null;paused=false;ended=false;lesson=0;dummy=0;boss=false;round=1
+ runningToken++;rematch=null;activeRun=null;paused=false;ended=false;lesson=0;dummy=0;boss=false;round=1
  difficulty=difficulties[book.skill];openView('home')
 }

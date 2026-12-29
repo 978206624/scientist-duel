@@ -59,10 +59,10 @@ function bindKey(code){
  mapping[side][binding]=code;binding=null;persist();dirty=true
 }
 function keyboard(e){
- if(e.metaKey||e.altKey||e.ctrlKey)return
  const code=e.code,source='kb'+code
- if(code.startsWith('Arrow')||code==='Space'||code==='Tab'||code==='Enter')e.preventDefault()
  if(e.type==='keyup'){releaseSource(source);return}
+ if(!code||e.metaKey||e.altKey||e.ctrlKey)return
+ if(code.startsWith('Arrow')||code==='Space'||code==='Tab'||code==='Enter')e.preventDefault()
  if(e.repeat)return
  if(binding!==null){bindKey(code);return}
  if(code==='KeyT'){toggleSound();return}
@@ -168,6 +168,7 @@ function pollPads(){
    padHistory.set(src,down)
    if(!down){releaseSource(src);continue}
    if(binding!==null){if(i===1)goBack();continue}
+   if(i===9&&view==='pause'){resumeMatch();continue}
    if(view!=='fight'||lessonDone){
     const key={0:'Enter',1:'Escape',9:'Enter',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}[i]
     if(key)menuKey(key)

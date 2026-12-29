@@ -1,7 +1,7 @@
 // Menus use the same 1440 × 810 coordinate space as combat and touch.
 const gold='#ffce72',ice='#8beaf4',ink='#0a1020',white='#fff7e6',dim='#a6b5d0',edge='#364763'
 let dirty=true,targets=[],cursor=0,selectionSide=0,archiveId=0,subpage=0,binding=null,previous='home',settingsFrom='home'
-let trialTab=0,replaceMode='',navKey='',padTotal=0
+let replaceMode='',padTotal=0
 const smallTime=s=>Math.floor(s/60)+'m '+Math.floor(s%60)+'s'
 const keycap=k=>k.replace(/^Key|^Digit/,'').replace('Numpad','Num ').replace('ArrowLeft','←').replace('ArrowRight','→').replace('ArrowUp','↑').replace('ArrowDown','↓')
 const keyName=(k,i=0)=>keycap(mapping[i][actions.indexOf(k)])
@@ -63,7 +63,7 @@ function header(title,enLabel,back=goBack){
  button(1190,44,180,62,'‹  返回',back,false,23)
 }
 function chooseMode(name){
- mode=name;activeRun=null;selectionSide=0;lesson=0;dummy=0;trial=0
+ mode=name;rematch=null;activeRun=null;selectionSide=0;lesson=0;dummy=0;trial=0
  if(mode==='arcade')cpu=routeId(0,pick)
  if(cpu===pick)cpu=randomRival()
  openView('select')
@@ -185,7 +185,7 @@ function selectMenu(){
   textFit(trials[trial][1],720,329,395,20,dim,'center')
  }else{
   label('VS',720,284,60,gold,'center','italic 900')
-  if(mode==='local')textFit('P2 方向键 + 数字小键盘 / 手柄',720,333,396,22,dim,'center')
+  if(mode==='local')textFit('2P   '+keyName('a',1)+' '+keyName('d',1)+'  +  '+keyName('j',1)+'  '+keyName('k',1)+'    /    手柄',720,333,396,22,dim,'center')
   else button(596,296,248,51,'随机对手',()=>{cpu=randomRival();dirty=true},false,20)
  }
  line(70,490,1370,490,edge)
@@ -241,7 +241,7 @@ function manual(){
   label('双点前并按住可跑动   ·   双点后可跳步   ·   Esc 暂停   ·   T 声音',720,762,22,gold)
  }else if(subpage===1){
   const rows=[
-   ['轻击起手','轻拳或轻脚命中后可接重击。第三次轻击后改接重拳，避免被反击。'],
+   ['轻击起手','轻击命中后可接重击。连续使用同一轻击，第 3 次起挥空会延长收招。'],
    ['能量连段','轻拳 → 重拳 → 必杀 → 超杀。后两招共需 150 能量，可提前输入。'],
    ['上下段','站立格挡防普通与空中打击。按下蹲防防普通与低扫。投技破两种防御。'],
    ['精准格挡','命中前短按格挡会打断对方。超杀和投技不能精准格挡。'],
@@ -285,6 +285,7 @@ function setPref(key,max){
  prefs[key]=typeof prefs[key]==='boolean'?!prefs[key]:(prefs[key]+1)%max
  if(key==='volume')prefs.sound=prefs.volume>0
  if(key==='sound'&&prefs.sound&&!prefs.volume)prefs.volume=3
+ if(prefs.sound)unlockSound()
  syncVolume();dirty=true;persist()
 }
 function opts(){
@@ -314,6 +315,7 @@ function opts(){
  }
 }
 function nextLesson(){
+ if(rematch){replayAfterDrill();return}
  if(lesson<3){lesson++;dummy=0;restartTraining();resumeMatch()}
  else chooseMode('practice')
 }
@@ -330,6 +332,7 @@ function pauseMenu(){
  const x=604
  label(names[0]+'     /     '+names[1],x,204,36,white,'left')
  if(mode==='practice'){
+  if(rematch)button(74,681,438,68,'返回再战',replayAfterDrill)
   label('训练项目',x,274,23,ice,'left')
   lessons.forEach((l,i)=>button(x+360*(i%2),303+Math.floor(i/2)*82,344,68,l,()=>{lesson=i;dummy=0;restartTraining();resumeMatch()},lesson===i))
   label('自由训练对手',x,517,23,ice,'left')
@@ -366,12 +369,22 @@ function resultMenu(){
  })
  textFit(s.badges.length?'新勋章   '+s.badges.join(' · '):s.newBest?'刷新个人纪录':mode==='local'?'左侧为 1P，右侧为 2P':'本场熟练度  +'+(s.victory?35:10)+'    /    '+smallTime(Math.ceil(elapsed)),x,453,708,24,gold)
  const more=activeRun&&s.victory&&!s.complete
- const tip=more?(mode==='survival'?'下一场生命 '+book.run.health+'  /  ':'下一战   ')+roster[book.run.next]+'   ·   '+(mode==='survival'?profiles[book.run.next][1]:tips[book.run.index]):s.complete?'五战告捷，冠军印记已写入科学家档案。':mode==='local'?'与对手交换角色，试试新的打法。':s.tip
+ const tip=more?(mode==='survival'?'下一场生命 '+book.run.health+'  /  ':'下一战   ')+roster[book.run.next]+'   ·   '+(mode==='survival'?profiles[book.run.next][1]:stageTip(book.run.index)):s.complete?'五战告捷，冠军印记已写入科学家档案。':mode==='local'?'与对手交换角色，试试新的打法。':s.tip
  paragraph(tip,x,508,715,22,dim,2)
- const act=more?resumeRun:mode==='survival'||s.complete?()=>{chooseMode(mode);startRun()}:()=>begin()
+ const act=more?resumeRun:mode==='survival'||s.complete?()=>{
+  chooseMode(mode)
+  if(mode==='survival')cpu=randomRival()
+  startRun()
+ }:()=>begin()
  button(x,590,707,81,more?'下一战   ›':s.complete?'再闯一次':mode==='survival'?'重新挑战':'再战一局',act,true,29)
- button(x,688,342,64,'重新选人',()=>chooseMode(mode))
- button(x+362,688,345,64,'主菜单',home)
+ if(mode!=='local'&&!s.victory){
+  button(x,688,224,64,'针对练习',coachAfterLoss)
+  button(x+241,688,224,64,'重新选人',()=>chooseMode(mode))
+  button(x+483,688,224,64,'主菜单',home)
+ }else{
+  button(x,688,342,64,'重新选人',()=>chooseMode(mode))
+  button(x+362,688,345,64,'主菜单',home)
+ }
 }
 function messageMenu(){
  if(view==='confirm'){
