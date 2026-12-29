@@ -18,6 +18,12 @@ function glow(x,y,r,col){
 }
 function backdrop(){
 const cOld=c;c=bg.getContext("2d");
+if(stageNo===1&&view!=='feed'&&scenery.orrery){
+ const plate=scenery.orrery,w=810*plate.width/plate.height
+ c.drawImage(plate,720-w/2,0,w,810)
+ rect(0,610,1440,200,grad(0,610,0,810,'#04091c00','#060a1cda'))
+ c=cOld;scaledStage=null;return
+}
 rect(0,0,1440,810,grad(0,0,0,600,'#060517','#191338','#61427a','#16132e'))
 for(let i=0;i<2000;i++){let x=artRandom()*1440,y=artRandom()*560;oval(x,y,artRandom()*1.6,1,'#fff9')}
 glow(720,330,305,'#ffb986');glow(720,330,157,'#fff4bd')
@@ -392,6 +398,7 @@ c.save()
 if(demo)feedDemo.camera(dt)
 stageCamera(dt,demo)
 if(!demo){
+grappleArt.camera()
 if(canvas.width===1440)c.drawImage(bg,0,0)
 else{
  if(scaledStage?.width!==canvas.width){
@@ -430,6 +437,7 @@ for(let p of order){
   c.translate(-p.x,-623);actor(p);c.restore();entrance(p,true)
  }else actor(p)
 }
+if(!demo)for(const p of fighters)grappleArt.paintThrow(p)
 if(pick===cpu&&phase==='fight'){
  for(const p of fighters){
   const y=Math.max(175,258-p.y)

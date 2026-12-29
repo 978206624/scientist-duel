@@ -4,7 +4,7 @@ function homeMenu(){
  showcase()
  atom(90,56,26,gold)
  label('星 环 擂 台',131,66,26,white,'left')
- label('VOL.  02     /     2.3',333,64,17,dim,'left')
+ label('VOL.  02     /     2.4',333,64,17,dim,'left')
  textFit('S C I E N T I S T    D U E L',70,136,512,18,gold)
  c.save();c.translate(60,238);c.transform(1,0,-.09,1,0,0);c.shadowColor=ink;c.shadowBlur=17
  textFit('科学家对决',0,0,575,104,grad(0,-103,0,3,white,'#fff2c8','#f4af49'),'left','900')
@@ -155,19 +155,29 @@ function resultActions(s,x){
  }else if(s.complete)tip=mode==='lab'?'六战突围成功，全部成果已归档。':'五战告捷，冠军印记已写入科学家档案。'
  else if(mode==='local')tip='与对手交换角色，试试新的打法。'
  if(s.unlocked)tip='个人课题完成，可在研究所切换专属配色。   '+tip
- paragraph(tip,x,508,715,22,dim,2)
+ paragraph(tip,x,532,733,21,dim,2)
  const title=more?mode==='lab'?'选择科研成果':'下一战   ›':restart?'重新挑战':'再战一局'
- button(x,590,707,81,title,action,true,29)
- const ko=tape.length>1&&finishFrame()>=0
- if(ko)button(73,720,canRetryNow()?244:505,75,'终结回放',()=>openReplay(true),false,26)
- if(canRetryNow())button(ko?332:73,720,ko?246:505,75,'快速再战',quickRetry,false,26)
+ const ko=tape.length>1&&finishFrame()>=0,quick=canRetryNow()
+ const primary=quick?'快速再战':title
+ const focus=hit(x,587,731,95,primary,quick?quickRetry:action)
+ actionFace(x,587,731,95,primary,focus,44)
+ if(quick)emblem('retry',x+190,635,25,ink)
  const secondary=mode==='daily'?['每日挑战',()=>openView('day')]:
   mode==='arcade'&&s.complete?['个人结局',()=>{chapterEnd=true;openView('chapter')}]:['重新选人',()=>chooseMode(mode)]
- const row=[secondary,['主菜单',home]]
- if(mode!=='local'&&!s.victory)row.unshift(['针对练习',coachAfterLoss])
- if(tape.length>1)row.unshift(['本局回放',openReplay])
- const w=(707-12*(row.length-1))/row.length
- row.forEach(([name,fn],i)=>button(x+(w+12)*i,688,w,64,name,fn,false,21))
+ const row=[secondary,['主菜单',home]],extra=[]
+ if(ko)row.unshift(['终结回放',()=>openReplay(true)])
+ if(tape.length>1)(ko?extra:row).unshift(['本局回放',openReplay])
+ if(quick)extra.push([title,action])
+ if(mode!=='local'&&!s.victory)extra.push(['针对练习',coachAfterLoss])
+ const w=(731-14*(row.length-1))/row.length
+ row.forEach(([name,fn],i)=>{
+  const X=x+(w+14)*i,focus=hit(X,704,w,78,name,fn)
+  tile(X,704,w,78,grad(0,704,0,786,'#202742','#0d1428'),focus?white:i===0?gold:'#717799',focus?3:2)
+  emblem(name.includes('回放')?'play':name==='主菜单'?'house':'person',X+w*.5-70,744,21,focus?gold:white)
+  textFit(name,X+w*.5+23,753,w-74,25,white,'center')
+ })
+ const cell=(510-10*(extra.length-1))/Math.max(1,extra.length)
+ extra.forEach(([name,fn],i)=>button(62+i*(cell+10),713,cell,67,name,fn,false,22))
 }
 function specialMenu(){
  const id=pick

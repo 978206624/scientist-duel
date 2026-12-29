@@ -3,6 +3,20 @@ let c=canvas.getContext('2d',{alpha:false})
 bg.width=1440;bg.height=810
 const packed=null
 const pics=[],portraits=[],atlases=[],actionArt=[],motionArt=[]
+const scenery={}
+function loadPlate(key){
+ if(scenery[key])return Promise.resolve()
+ if(requests.has(key))return requests.get(key)
+ const task=new Promise(resolve=>{
+  const img=new Image()
+  img.decoding='async'
+  img.onload=()=>{scenery[key]=img;dirty=true;resolve()}
+  img.onerror=()=>resolve() // The original arena and winner portraits remain available offline.
+  img.src=plates[key]
+ }).finally(()=>requests.delete(key))
+ requests.set(key,task)
+ return task
+}
 const requests=new Map(),placeholders=[]
 let loadProgress=0,rosterReady=false
 function loadImage(group,id,arr){
@@ -35,6 +49,7 @@ function menuPortrait(id){
  return placeholders[id]
 }
 function menuArt(){
+ loadPlate('orrery')
  for(let i=2;i<roster.length;i++)if(!portraits[i]){
   loadImage('portrait',i,portraits).then(()=>{dirty=true},()=>{dirty=true})
  }
@@ -50,6 +65,10 @@ async function loadRoster(){
 async function loadPair(a,b,demo=false){
  const ids=[...new Set([a,b])]
  const tasks=[]
+ if(!demo){
+  tasks.push(loadPlate('orrery'))
+  if(ids.includes(0))loadPlate('laureate')
+ }
  for(let i=0;i<10;i++){
   if(!ids.includes(i)){
    for(const list of [atlases,motionArt,actionArt,pics])delete list[i]

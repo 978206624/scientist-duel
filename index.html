@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080b18">
-<title>科学家对决 · 星环擂台 | V2.3</title>
+<title>科学家对决 · 星环擂台 | V2.4</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;background:#040711;color:#faf7e6;overflow:hidden;font-family:Arial,"Microsoft YaHei",sans-serif}
@@ -34,7 +34,12 @@ main{width:min(var(--wide),calc(var(--tall) * 16 / 9))}
 }
 #duel{cursor:pointer;padding:0;appearance:none;-webkit-appearance:none}
 #feed>img[hidden]{display:none}
-@media(orientation:portrait){#feed.coverReady #brand{opacity:0}}
+main.upright{position:relative;transform:none;width:min(var(--wide),calc(var(--tall) * .5625));aspect-ratio:900/var(--page-height);max-height:var(--tall)}
+#viewport{background:radial-gradient(ellipse at 10% 30%,#241730,transparent 52%),radial-gradient(ellipse at 100% 60%,#20173b,transparent 48%)}
+#feed.coverReady #brand{font-size:clamp(24px,min(11cqw,5.8cqh),60px);font-weight:1000;letter-spacing:.012em;filter:drop-shadow(0 2px 0 #9d3c18) drop-shadow(0 3px 8px #140422)}
+#feed.coverReady #brand span{display:none}
+#feed.coverReady #brand:before,#feed.coverReady #brand:after{width:.72em}
+#feed.coverReady #brand{background:linear-gradient(#fffdf4 12%,#ffda7a 50%,#ffa31d 82%,#ffe095);color:transparent;-webkit-background-clip:text;background-clip:text;text-shadow:none}
 canvas{display:block}
 #feed{position:fixed;inset:0;background:radial-gradient(ellipse at center,#312147,#060514);overflow:hidden}
 #feed>canvas{position:absolute;inset:0;pointer-events:none}
@@ -57,7 +62,7 @@ canvas{display:block}
  top:80%;width:min(84cqw,clamp(196px,68cqw,325px));height:clamp(58px,8.4cqh,80px);
  aspect-ratio:auto;pointer-events:auto;isolation:isolate;
  background:linear-gradient(170deg,#ffe9a3,#ffac3c 65%,#ff9625);border:2px solid #fff4b9;
- border-radius:15px;box-shadow:0 5px #b25413,0 7px #4c1f16,0 6px 25px #ff9a345e,inset 0 -3px #ffd772,inset 0 4px #fff4bb77;
+ border-radius:5px;clip-path:polygon(7% 0,100% 0,100% 76%,93% 100%,0 100%,0 24%);box-shadow:0 5px #b25413,0 7px #4c1f16,0 6px 25px #ff9a345e,inset 0 -3px #ffd772,inset 0 4px #fff4bb77;
  transform:translate(-50%,-50%) skewX(-7deg);
  color:#341827;font:italic 1000 clamp(21px,min(7cqw,3.75cqh),32px)/1 "Noto Sans CJK SC",sans-serif;letter-spacing:.085em;
  text-shadow:0 1px 0 #fff3b3
@@ -89,7 +94,7 @@ canvas{display:block}
 <section id="feed" aria-label="牛顿对战爱因斯坦，自动演示">
  <img id="coverArt" src="preview.png" hidden alt="">
  <div id="feedUI">
-  <div id="brand">科学家格斗<span>SCIENCE FIGHTERS</span></div>
+  <div id="brand">科学家对决<span>SCIENTIST DUEL</span></div>
   <div id="vitals">
    <div class="side" style="--tone:#f98524;--light:#ffd16b"><b>100</b>牛顿<div class="life"><i></i></div></div>
    <div id="versus">VS</div>
@@ -107,7 +112,9 @@ canvas{display:block}
 <script src="src/layout.js"></script>
 <script src="src/career.js"></script>
 <script src="src/backup.js"></script>
+<script src="src/artwork.js"></script>
 <script src="src/assets.js"></script>
+<script src="src/grapples.js"></script>
 <script src="src/sound.js"></script>
 <script src="src/world.js"></script>
 <script src="src/feedback.js"></script>
@@ -115,6 +122,8 @@ canvas{display:block}
 <script src="src/painting.js"></script>
 <script src="src/trainer.js"></script>
 <script src="src/menu.js"></script>
+<script src="src/interface.js"></script>
+<script src="src/selection.js"></script>
 <script src="src/screens.js"></script>
 <script src="src/hud.js"></script>
 <script src="src/controller.js"></script>

@@ -1,4 +1,4 @@
-// Menus use the same 1440 × 810 coordinate space as combat and touch.
+// Landscape menus and combat share 1440 × 810 coordinates. Portrait pages use a 900-wide canvas.
 const gold='#ffce72',ice='#8beaf4',ink='#0a1020',white='#fff7e6',dim='#a6b5d0',edge='#364763'
 let dirty=true,targets=[],cursor=0,selectionSide=0,archiveId=0,subpage=0,binding=null,previous='home',settingsFrom='home'
 let replaceMode='',padTotal=0
@@ -31,25 +31,34 @@ function hit(x,y,w,h,name,fn){
  return cursor===id
 }
 function button(x,y,w,h,name,fn,primary=false,size=24){
- const hot=hit(x,y,w,h,name,fn),lit=primary||hot
- const bgCol=primary?grad(x,y,x+w,y+h,hot?'#fff2b4':'#ffe09c','#ffb94c'):hot?'#203b51':'#101b30f5'
- tile(x,y,w,h,bgCol,hot?white:primary?gold:edge,hot?3:1.5)
- if(hot)rect(x+3,y+13,4,h-24,primary?ink:ice)
- textFit(name,x+w/2,y+h/2+size*.36,w-24,size,primary?ink:lit?ice:white,'center')
+ const hot=hit(x,y,w,h,name,fn)
+ if(primary&&w>=265&&h>=74){
+  actionFace(x,y,w,h,name,hot,size+3,w>=size*(name.length+4)&&name.length<=5)
+  return
+ }
+ const bgCol=primary?grad(x,y,x+w,y+h,'#ffbe4a','#ffe39a','#ffb442'):
+  grad(x,y,x+w,y+h,...(hot?['#35405e','#1e2044']:['#192439','#0c1126']))
+ tile(x,y,w,h,bgCol,hot?white:primary?gold:'#515977',hot?3:1.6)
+ if(hot)rect(x+4,y+12,4,h-23,primary?ink:gold)
+ if(!primary)line(x+15,y+2,x+w-2,y+2,'#a6bdee26',2)
+ textFit(name,x+w/2,y+h/2+size*.36,w-24,size,primary?ink:hot?gold:white,'center')
 }
 function atom(x,y,r,col){
  for(const a of [0,pi/3,-pi/3])oval(x,y,r,.36*r,null,col,r*.066,a)
  oval(x,y,.14*r,.14*r,col)
 }
 function stars(){
- rect(0,0,1440,810,grad(0,0,1440,810,'#0d182d','#080d20','#110e23'))
- glow(1110,318,620,'#2d549444');glow(12,400,500,'#1b74a026')
+ const W=upright?900:1440,H=upright?canvas.height:810
+ rect(0,0,W,H,grad(0,0,W,H,'#0c1428','#060919','#110e23'))
+ glow(W*.83,H*.44,W*.62,'#6444ab3b');glow(0,H*.34,W*.53,'#c084332a')
  for(let j=0;j<243;j++){
-  const x=(Math.sin(j*124.7)*.5+.5)*1440,y=((j*787)%811)
+  const x=(Math.sin(j*124.7)*.5+.5)*W,y=((j*787)%811)*H/811
   oval(x,y,j%9?.88:1.7,j%9?.88:1.7,j%5?'#d3eeff66':'#ffdb91a8')
  }
- for(let n=0;n<4;n++)oval(1115,349,364+n*68,361+n*68,null,'#95c7ff10')
+ for(let n=0;n<4;n++)oval(W*.77,H*.43,364+n*68,361+n*68,null,'#cfa2ff14')
+ oval(W*.77,H*.43,788,196,null,'#eedb9726',1.7,-.4)
 }
+let resultStart=0,resultAnimating=false
 function openView(v){
  if(v!=='fight')stopAnnouncer()
  if(prefs.shake&&canvas.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&
@@ -57,15 +66,20 @@ function openView(v){
   canvas.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
     {duration:148,easing:'ease-out'})
  }
+ resultAnimating=v==='results'
+ if(resultAnimating)resultStart=performance.now()
  view=v;targets=[];cursor=0;dirty=true;binding=null;clearControls()
- if(v!=='fight'&&canvas.width!==1440)renderSize(1440)
+ pickerSheet=''
+ sizeScreen()
  canvas.style.cursor='default'
 }
 function jumpTo(name){const i=targets.findIndex(o=>o.name===name);if(i>=0){cursor=i;dirty=true}}
 function header(title,enLabel,back=goBack){
- label(title,71,78,44,white,'left')
- label(enLabel,73,106,16,gold,'left','bold')
- line(70,130,1370,130,edge);rect(70,128,100,4,gold)
+ atom(99,74,32,gold)
+ line(150,41,150,106,edge,2)
+ slant(title,177,79,580,46)
+ textFit(enLabel,177,110,543,15,gold)
+ line(70,130,1370,130,edge);rect(70,128,171,4,gold)
  if(view==='select'&&mode==='vs'){
   if(book.run)button(813,34,259,76,'继续挑战',resumeRun,false,26)
   button(1093,34,277,76,'全部模式',home,false,27)
@@ -115,31 +129,36 @@ function showcase(){
 }
 function showArchive(){archiveId=pick;openView('archive')}
 function portraitCard(x,y,id,i){
- const col=palette[id],enabled=!fixedPair()&&view==='select',selected=selectionSide===i
+ const col=i?violet:gold,enabled=!fixedPair()&&view==='select',selected=enabled&&selectionSide===i
  const hot=enabled&&hit(x,y,424,302,i?'选择对手':'选择玩家',()=>{selectionSide=i;dirty=true})
- tile(x,y,424,302,grad(x,y,x+424,y+300,col+'30','#0a1327'),hot?white:selected?col:edge,selected||hot?3:1)
- c.save();c.clip()
- c.drawImage(menuPortrait(id),x+168,y,284,284)
- rect(x+100,y,324,300,grad(x+130,y,x+320,y,'#0e182d','#0c152500'))
- rect(x,y+151,424,151,grad(0,y+151,0,y+292,'#08102200','#081022','#081022'));c.restore()
- label(i?mode==='local'?'2P   /   玩家':'CPU   /   对手':'1P   /   玩家',x+21,y+43,21,col,'left')
- textFit(roster[id],x+21,y+102,197,44,white)
- label(en[id],x+22,y+132,16,dim,'left','italic bold')
- textFit(profiles[id][1],x+21,y+181,194,24,col)
- label(profiles[id][0]+'   /   '+skills[id],x+21,y+226,21,white,'left')
- paragraph(profiles[id][2],x+21,y+258,385,18,dim,2)
+ c.save()
+ tile(x,y,424,302,grad(x,y,x+424,y+300,'#0b0d21',col+'5d'),hot?white:selected?col:edge,selected||hot?5:2)
+ c.clip()
+ glow(x+308,y+119,234,col+'a8')
+ c.drawImage(menuPortrait(id),x+137,y-8,310,310)
+ rect(x,y,344,302,grad(x+70,y,x+266,y,'#0a1022','#0c1029bb','#0c102400'))
+ rect(x,y+106,424,196,grad(0,y+106,0,y+292,'#08102200','#080b1dcd','#090c1f'));c.restore()
+ tile(x+21,y+20,91,33,col)
+ slant(i?mode==='local'?'2P':'CPU':'1P',x+66,y+45,74,24,ink,'center')
+ slant(roster[id],x+18,y+116,197,49)
+ slant(en[id],x+21,y+144,188,16,dim)
+ textFit(profiles[id][1],x+21,y+189,194,25,col)
+ textFit(profiles[id][0]+'   /   '+skills[id],x+21,y+229,383,22,white)
+ paragraph(profiles[id][2],x+21,y+262,388,18,dim,2)
 }
 function rosterGrid(y,current,fn,second=-1){
  for(let id=0;id<10;id++){
   const x=70+id%5*262,Y=y+Math.floor(id/5)*100
-  const hot=hit(x,Y,250,89,roster[id],()=>fn(id)),sel=current===id,alt=second===id,col=palette[id]
-  tile(x,Y,250,89,grad(x,Y,x+250,Y,col+'3a','#101a2c'),hot?white:sel?gold:alt?ice:edge,hot||sel||alt?3:1)
-  c.save();c.clip();c.drawImage(menuPortrait(id),x,Y,92,92);c.restore()
-  textFit(roster[id],x+105,Y+40,140,25,white)
-  textFit(en[id],x+106,Y+65,135,14,col)
+  const hot=hit(x,Y,250,89,roster[id],()=>fn(id)),sel=current===id,alt=second===id,col=sel?gold:alt?violet:palette[id]
+  c.save()
+  tile(x,Y,250,89,grad(x,Y,x+250,Y,col+'54','#0d142b'),hot?white:sel||alt?col:edge,hot||sel||alt?5:2)
+  c.clip();c.drawImage(menuPortrait(id),x-5,Y-6,111,111)
+  rect(x+74,Y,40,89,grad(x+74,0,x+114,0,'#10172b00','#10172b99'));c.restore()
+  slant(roster[id],x+111,Y+42,128,27,sel||alt?col:white)
+  textFit(profiles[id][1],x+113,Y+71,123,16,dim)
   if(view==='select'&&(sel||alt)){
-   rect(x+2,Y+60,67,27,sel?gold:ice)
-   label(sel&&alt?'1P/2P':sel?'1P':mode==='local'?'2P':'CPU',x+35,Y+80,17,ink)
+   tile(x+1,Y+60,72,28,col)
+   slant(sel&&alt?'1P/2P':sel?'1P':mode==='local'?'2P':'CPU',x+36,Y+81,62,19,ink,'center')
   }
  }
 }
@@ -148,6 +167,7 @@ function selectMenu(){
  const actionName=mode==='practice'?'进入训练':'开始对战'
  button(526,368,388,86,actionName,readyFight,true,33)
  header(modeTitles[mode],'F I G H T E R    S E L E C T')
+ if(mode!=='practice')drawVS(706,69,.66)
  portraitCard(70,160,pick,0);portraitCard(946,160,cpu,1)
  if(mode!=='local'){
   difficulties.forEach(({name},i)=>button(528+i*132,161,121,57,name,()=>setLevel(i),book.skill===i,21))
@@ -167,12 +187,12 @@ function selectMenu(){
    button(526,232,62,52,'‹',()=>cycleVenue(-1))
    button(852,232,62,52,'›',()=>cycleVenue(1))
    textFit('舞台  /  '+venues[venue],720,267,248,21,gold,'center')
-  }else label('VS',720,284,60,gold,'center','italic 900')
+  }else label('一局定胜负',720,266,25,gold)
   if(mode==='local')textFit('2P   '+keyName('a',1)+' '+keyName('d',1)+'  +  '+keyName('j',1)+'  '+keyName('k',1)+'    /    手柄',720,333,396,22,dim,'center')
   else button(596,296,248,51,'随机对手',()=>{cpu=randomRival();dirty=true},false,20)
  }
  line(70,490,1370,490,edge)
- textFit(mode==='arcade'?'选择出战科学家':selectionSide?'正在选择对手 · 点击左侧大头像切回 1P':'正在选择 1P · 点击右侧大头像选择对手',71,532,726,23,ice)
+ textFit(mode==='arcade'?'选择出战科学家':selectionSide?'正在选择对手 · 点击左侧大头像切回 1P':'正在选择 1P · 点击右侧大头像选择对手',71,532,787,24,selectionSide?violet:gold)
  if(mode!=='arcade')button(1120,500,250,51,selectionSide?'切换至玩家':'切换至对手',()=>{selectionSide^=1;dirty=true},false,19)
  rosterGrid(562,pick,chooseFighter,cpu)
  textFit(({arcade:'五场三局两胜，击败最终首领。每战自动保存。',practice:'可随时暂停，切换训练方式或查看出招表。',survival:'一局定胜负，每次胜利恢复 15 点生命。',local:'一只手柄默认控制 2P，两只手柄按连接顺序分配。',trial:'左右切换实验规则，一局定胜负。',vs:'三局两胜  /  每回合 99 秒'})[mode],720,791,1240,19,dim,'center')
@@ -338,29 +358,84 @@ function pauseMenu(){
   else if(activeRun)label('进度已保留到本场开局。',x,648,23,gold,'left')
  }
 }
-function resultMenu(){
- const s=summary
- const title=mode==='local'?(s.result===0?'平局':names[s.victory?0:1]+' 获胜'):s.complete?(mode==='lab'?'远征完成':'星环冠军'):s.victory?'胜利':s.result===0?'平局':'挑战失败'
- const col=s.result<0?'#ff978e':gold
- const id=s.result<0?cpu:pick
- c.save();tile(72,92,508,614,ink,col,2);c.clip()
- c.drawImage(menuPortrait(id),0,90,625,625)
- rect(72,325,510,390,grad(0,325,0,700,'#06112500','#070f22da','#081125'))
+// Presentation only. Grade and XP easing never change the saved score or reward.
+function displayGrade(s){
+ if(!s.victory)return s.result===0||stat[0].max>=3||stat[0].parries?'B':'C'
+ return s.complete||stat[0].max>=5||stat[0].parries>=2||fighters[0].hp===fighters[0].maxHP?'S':'A'
+}
+function resultPortrait(s,t){
+ const local=mode==='local',id=local&&s.result<0?cpu:pick
+ const col=id===cpu&&s.result<0?violet:gold,plate=id===0&&scenery.laureate
+ c.save()
+ glow(366,288,528,col+'60')
+ if(!plate)orbitDial(322,336,363,col)
+ const size=749+19*(1-t)
+ c.drawImage(plate||menuPortrait(id),319-size/2,0,size,size)
+ rect(430,0,350,810,grad(462,0,691,0,'#080d2000','#080d20','#080d20'))
+ rect(0,362,707,448,grad(0,362,0,731,'#080d2000','#080d2099','#080d20','#080d20'))
+ for(let j=0;j<16;j++){
+  const x=26+(j*173)%543,y=442+(j*37)%227
+  line(x,y,x+12+(j*7)%34,y-9,col+'66',j%3+1)
+ }
  c.restore()
- label(roster[id],112,586,58,white,'left')
- textFit(profiles[id][4],112,648,426,23,col)
- const x=645
- label(modeTitles[mode]+'   /   '+(mode==='arcade'?'第 '+(activeRun.index+1)+' 战':mode==='survival'?'连胜 '+s.progress:'对战结果'),x,99,24,ice,'left')
- textFit(title,x,192,685,74,col)
- textFit(names[0]+'   '+wins[0]+'  —  '+wins[1]+'   '+names[1],x,255,704,33,white)
- line(x,288,1360,288,edge)
+ const name=roster[id],xp=book.xp[id],delta=s.victory?35:10
+ slant(name,60,556,298,62)
+ if(local){
+  textFit(profiles[id][4],62,623,519,24,col)
+  textFit('数据按 1P 和 2P 顺序展示',62,668,486,23,dim)
+ }else{
+  slant('Lv. '+(1+Math.floor(xp/100)),80+Math.min(298,name.length*62),552,189,34,gold)
+  textFit('熟练度',65,613,138,25,white)
+  slant('+'+delta,176,614,106,32,gold)
+  textFit(xp%100+' / 100',565,613,141,23,white,'right')
+  const start=xp%100<delta?0:xp%100-delta
+  gauge(65,633,500,12,(start+(xp%100-start)*t)/100,metal(631,18))
+  textFit(profiles[id][4],65,687,514,22,dim)
+ }
+}
+function resultMenu(){
+ const s=summary,local=mode==='local'
+ const title=local?(s.result===0?'平局':names[s.victory?0:1]+' 获胜'):s.complete?(mode==='lab'?'远征完成':'星环冠军'):s.victory?'胜利':s.result===0?'平局':'挑战失败'
+ const t=prefs.lite||!prefs.shake||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:1-Math.pow(1-cap((performance.now()-resultStart)/520,0,1),3)
+ resultAnimating=t<1
+ const col=s.result<0?violet:gold,x=633
+ resultPortrait(s,t)
+ rect(682,0,758,810,grad(682,0,1440,0,'#080d20','#080d20a6'))
+ glow(923,150,367,col+'33')
+ for(let j=0;j<17;j++){
+  const y=143+Math.sin(j*123)*54
+  line(571+j*18,y+36,1150-j*12,y-48,col+(j%4?'36':'60'),j%3+1)
+ }
+ const section=modeTitles[mode]+(mode==='arcade'?'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'   /   连胜 '+s.progress:'')
+ atom(x+18,48,19,col)
+ textFit(section,x+55,57,446,27,white)
+ c.save();c.translate(x+15+(1-t)*51,198);c.rotate(-.054);c.shadowBlur=16;c.shadowColor=col+'77'
+ slant(title,0,0,485,title.length<=2?132:94,metal(-125,133,s.result<0?1:0),'left',.21)
+ c.restore()
+ if(!local){
+  const X=1255
+  orbitDial(X,119,104,col,-.48)
+  oval(X,119,81,81,'#101024d9',col,2)
+  oval(X,119,73,73,null,col+'77',1.5)
+  slant(displayGrade(s),X-6,154,122,106,metal(-90,92,s.result<0?1:0),'center')
+  textFit('积分  '+s.points,X,240,218,20,col,'center')
+ }else slant('LOCAL',1358,123,178,39,violet,'right')
+ const cx=x+365
+ slant(names[0],cx-114,302,241,37,gold,'right')
+ slant(wins[0]+'  :  '+wins[1],cx,303,183,51,white,'center')
+ slant(names[1],cx+112,302,244,37,violet)
+ line(x,333,1364,333,edge,2)
  ;['最高连击','累计伤害','精准格挡'].forEach((n,i)=>{
-  const k=['max','damage','parries'][i]
-  label(n,x+240*i,338,22,dim,'left')
-  label(stat[0][k]+' / '+stat[1][k],x+240*i,394,35,white,'left')
+  const k=['max','damage','parries'][i],X=x+242*i
+  if(i)line(X-10,358,X-10,434,edge,2)
+  emblem(['combo','damage','l'][i],X+34,394,32,[gold,'#ff8757',ice][i])
+  textFit(n,X+83,383,142,23,dim)
+  slant(stat[0][k],X+81,431,79,42)
+  slant('/ '+stat[1][k],X+165,429,65,23,violet)
  })
- textFit(s.badges.length?'新勋章   '+s.badges.join(' · '):s.newBest?'刷新个人纪录':mode==='local'?'左侧为 1P，右侧为 2P':'本场熟练度  +'+(s.victory?35:10)+'    /    '+smallTime(Math.ceil(elapsed)),x,453,708,24,gold)
- if(mode!=='local')textFit('积分   '+s.points,1325,98,240,23,gold,'right')
+ line(x,457,1364,457,edge,2)
+ const note=s.badges.length?'新勋章   '+s.badges.join(' · '):s.newBest?'刷新个人纪录':local?'本地双人':'本场用时   '+smallTime(Math.ceil(elapsed))
+ textFit(note,x,495,730,22,gold)
  resultActions(s,x)
 }
 function messageMenu(){
@@ -380,12 +455,15 @@ function messageMenu(){
  }
 }
 function renderMenu(){
- targets=[];c.save();stars()
+ sizeScreen();targets=[];c.save();stars()
  const render={layout:layoutMenu,courses:courseMenu,restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
- render();c.restore();dirty=false
+ if(upright)verticalMenu()
+ else render()
+ c.restore();dirty=false
  if(cursor>=targets.length)cursor=0
 }
 function goBack(){
+ if(pickerSheet){closeSheet();return}
  if(binding!==null){binding=null;dirty=true;return}
  if(view==='fight'){pauseMatch();return}
  if(view==='pause'){resumeMatch();return}

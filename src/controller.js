@@ -38,7 +38,7 @@ function menuKey(code){
  if(code==='Enter'||code==='NumpadEnter'||code==='Space'){activate();return}
  if(code==='Escape'){goBack();return}
  if(code==='Tab'){cursor=(cursor+1)%Math.max(targets.length,1);dirty=true;return}
- if(view==='select'){
+ if(view==='select'&&!pickerSheet){
   if(code==='KeyR'&&!fixedPair()){cpu=randomRival();dirty=true;return}
   if(/^Digit[123]$/.test(code)&&mode!=='local'&&mode!=='mirror'){setLevel(+code.at(-1)-1);return}
   if(code==='KeyQ'||code==='KeyE'){const step=code==='KeyQ'?-1:1
@@ -93,6 +93,7 @@ function keyboard(e){
 function loc(e){
  const b=canvas.getBoundingClientRect()
  let u=(e.clientX-b.left)/b.width,v=(e.clientY-b.top)/b.height
+ if(upright)return [u*900,v*canvas.height]
  return window.innerHeight>=window.innerWidth?[v*1440,(1-u)*810]:[u*1440,v*810]
 }
 function atTarget(x,y){return targets.findIndex(t=>x>=t.x&&x<t.x+t.w&&y>=t.y&&y<t.y+t.h)}
@@ -153,6 +154,10 @@ function pointerMove(e){
  }
 }
 function hookInput(){
+ window.addEventListener('resize',()=>{
+  if(view!=='select'&&view!=='home'&&view!=='courses')return
+  pickerSheet='';cursor=0;renderMenu();syncAccess()
+ })
  window.addEventListener('keydown',keyboard)
  window.addEventListener('keyup',keyboard)
  window.addEventListener('blur',()=>{if(drag){drag=null;dirty=true}pauseMatch()})

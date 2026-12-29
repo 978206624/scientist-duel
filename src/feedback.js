@@ -1,6 +1,7 @@
 // All marks are output data. Sample the actual overlapping region before the
 // resolver swaps a throw, cancels an attack or advances a two-part punch.
 function impactMark(e,msg,level){
+ grappleArt.remember(e,level)
  const {hit,body}=e.geometry,{p,q,dir,m}=e
  const X=Math.max(hit.x,body.x),Y=Math.max(hit.y,body.y)
  const w=Math.max(0,Math.min(hit.x+hit.w,body.x+body.w)-X)
@@ -30,6 +31,7 @@ function stageCamera(dt,demo){
  shake*=Math.exp(-17*dt)
 }
 function drawImpact(f){
+ const slam=f.grab&&f.level===2
  const u=cap(1-f.t/.46,0,1),L=f.level,B=f.guard&&L===0
  const C=f.perfect?'#a9faff':B?'#56bdff':f.theme===0?'#ff9c26':f.theme===1?'#5cdeff':palette[f.theme]
  const angle=f.grab?-.48:f.angle
@@ -78,14 +80,17 @@ function drawImpact(f){
  }
  // Offset overlapping damage numbers in a chain without moving the point of impact.
  c.save()
- const a=Math.min(1,f.t*6),x=cap(f.x+f.dir*(15+u*32)*(f.serial%2?1:-1),67,1373)
- const y=cap(f.y-53-124*Math.sqrt(u)-(f.serial%2)*12,170,576)
+ const pad=slam?121:67
+ const a=Math.min(1,f.t*6),x=cap(f.x+f.dir*(15+u*32)*(f.serial%2?1:-1),pad,1440-pad)
+ // Keep the names in the fighter's move label, away from the throw silhouette.
+ const y=cap(Math.min(f.y-48,slam?302:353)-102*Math.sqrt(u)-(f.serial%2)*12,185,470)
+ const message=slam?f.s.replace('背投 ',''):f.s
  c.globalAlpha=a;c.translate(x,y);c.rotate(-.075)
  const size=31+L*5+8*Math.max(0,1-u*6)
  c.font='italic 900 '+size+'px Arial,"Noto Sans CJK SC",sans-serif'
  c.textAlign='center';c.lineJoin='round';c.strokeStyle='#150e28';c.lineWidth=5
- c.strokeText(f.s,0,0)
- c.fillStyle=B?'#d5fbff':L===3?'#ffe195':'#fffbed';c.fillText(f.s,0,0)
+ c.strokeText(message,0,0)
+ c.fillStyle=B?'#d5fbff':L===3?'#ffe195':'#fffbed';c.fillText(message,0,0)
  c.restore()
 }
 // Theme motifs shared by the super contact, winner gesture and knockout backdrop.

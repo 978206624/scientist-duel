@@ -150,7 +150,7 @@ function layoutFeed(reframeOnly=false){
    art.scale(pixels,pixels)
    art.drawImage(bg,0,0,1440,408,0,0,w,edge)
    art.fillStyle='#08051a88';art.fillRect(0,0,w,edge)
-   // 封面保留原图。用标题和双人特写装饰实机画面，血条和开始按钮独立交互。
+   // 封面保留原图。用双人特写装饰实机画面，血条和开始按钮独立交互。
    const hasCover=cover.complete&&cover.naturalWidth===977&&cover.naturalHeight===1610
    feed.classList.toggle('coverReady',hasCover)
    if(hasCover){
@@ -176,7 +176,7 @@ function layoutFeed(reframeOnly=false){
     }
     art.fillStyle='#08051bbd';art.fillRect(0,0,w,edge)
     strip(289,395,top,width,.155,.735)
-    strip(0,191,r.top,titleWidth,.12,.935)
+    // The live title now matches the menu. Keep the original cover file intact.
    }else{
     const size=Math.min(r.height*(compact ? .232 : .282),r.width*.71)
     const hi=hud.top-size*.715

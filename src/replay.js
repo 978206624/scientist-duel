@@ -7,6 +7,10 @@ function clearTape(){tape=[];sampleStep=0;stepHold=false}
 function sampleRound(){
  if(mode==='practice'||view!=='fight'||sampleStep++%5)return
  const pair=fighters.map(p=>({...p,keys:{...p.keys},inputs:null,history:null,echo:p.echo?{...p.echo}:null}))
+ pair.forEach((copy,i)=>{
+  tails.set(copy,healthTrail(fighters[i]))
+  grappleArt.copy(fighters[i],copy)
+ })
  const cut=cuts[0]
  const snapshot={pair,clock,time,phase,winner,delay,zoom,focus,shake,flash,
   fx:fx.slice(-9).map(f=>({...f})),stormX,stormTick,
@@ -47,7 +51,7 @@ function paintPlayback(frame){
   else{
    rect(0,0,1440,160,grad(0,0,0,160,'#030916ef','#03091600'))
    fighters.forEach(playerHUD)
-   label(Math.ceil(time),720,87,48,white)
+   roundDial(false)
    if(phase==='result')label(winner<0?'平局':names[winner]+' 胜利',720,310,57,gold)
   }
  }finally{

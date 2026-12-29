@@ -1,7 +1,7 @@
 // Executes the same scripts as index.html. No gameplay substitutes or dependencies.
 const fs=require('node:fs'),path=require('node:path')
 const source=file=>fs.readFileSync(path.join(__dirname,'../src/',file+'.js'),'utf8')
-const logic=['moves','rules','science','feedback','combat','ai'].map(source).join('\n')
+const logic=['moves','rules','science','grapples','feedback','combat','ai'].map(source).join('\n')
 const quiet=`
 const prefs={lite:true,repeat:false}
 const strikeAccent=()=>{},note=()=>{},cue=()=>{},resonance=()=>{},impactSound=()=>{},roundReady=()=>{},finishMatch=()=>{},completeDrill=()=>{}

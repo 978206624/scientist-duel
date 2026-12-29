@@ -211,7 +211,7 @@ function hurtPose(p,v,m){
   return
  }
  if(p.thrown){
-  // The swapped root is already travelling under gravity. One somersault only.
+  // Fallback for a fighter state without a recorded grapple.
   const progress=cap(1-p.stun/p.hurtTime,0,1)
   v.key=p.id<2?57:m.hurt[0]
   v.tumble=(p.id===6?-.72:-pi2)*ramp(progress,.015,.82)
@@ -336,6 +336,7 @@ function sample(p){
  const v={key:m.idle,dx:0,lift:0,air:p.y,pitch:0,compress:0,tumble:0,down:0,trail:0}
  if(phase==='result')roundPose(p,v,m)
  else groundedPose(p,v,m)
+ if(phase==='fight')grappleArt.pose(p,v,m)
  if(p.land&&phase==='fight'&&!p.stun&&!p.down){
   const u=1-p.land/.22
   v.compress+=.062*sin(u*pi2)*Math.exp(-u*2.5)
@@ -420,9 +421,10 @@ function draw(p,highlight){
  const id=p.id,m=cast[id],v=sample(p),a=v.strike
  const {x,y,w,h,W,H,group}=sheet(id,v.key)
  const col=colors[p.i],lite=prefs.lite||canvas.width<1200||view==='feed'
- const air=v.air+v.lift,dir=p.dir
+ const air=v.air+v.lift,dir=v.face||p.dir
  const end=arcEnd(p,v),t=clock-p.impactAt
- let root=p.x+(p.lag||0)+dir*v.dx
+ const anchor=p.x+(v.slide||0)
+ let root=anchor+(p.lag||0)+dir*v.dx
  // Faint secondary poses and residual motion are purely optical.
  let trail=v.trail
  if(a&&!a.throwing)trail=max(trail,(a.heavy?.49:.27)*a.drive)
@@ -445,9 +447,9 @@ function draw(p,highlight){
  }
  if(!highlight){
   const scale=1-cap(air/580,0,.55)
-  oval(p.x,621,scale*(93+v.down*56)*builds[id][0],scale*13,'#050619b0')
-  if(air<26)oval(p.x,622,64+v.down*43,6,'#04031380')
-  if(!v.down)glow(p.x,515-v.air,167,col+'35')
+  oval(anchor,621,scale*(93+v.down*56)*builds[id][0],scale*13,'#050619b0')
+  if(air<26)oval(anchor,622,64+v.down*43,6,'#04031380')
+  if(!v.down)glow(anchor,515-v.air,167,col+'35')
   if(phase!=='result')armorHalo(p)
   if(v.dust!==undefined)dust(p.x,v.dust,1,'#ffe1a4')
   else if(p.land>0&&phase==='fight')dust(p.x,1-p.land/.22,.68,col)
@@ -488,7 +490,7 @@ function draw(p,highlight){
  c.restore()
  if(end)swing(p,v,end,col)
  if(!v.down&&!v.hurt&&!p.roll&&phase!=='result'&&!highlight){
-  c.save();c.translate(p.x,623-v.air);c.scale(dir,1)
+  c.save();c.translate(anchor,623-v.air);c.scale(dir,1)
   const active=!!end&&a.drive>.39
   if(!lite||active||p.block)handEmblem(p,active?(end[0]-p.x)*dir:0,active?end[1]-623+v.air:0,active)
   c.restore()

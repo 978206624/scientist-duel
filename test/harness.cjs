@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path')
 const dir=path.resolve(__dirname,'..')
-const html=fs.readFileSync(path.join(dir,process.argv.includes('--packed')?'dist/scientist-duel-v2.3.html':'index.html'),'utf8')
+const html=fs.readFileSync(path.join(dir,process.argv.includes('--packed')?'dist/scientist-duel-v2.4.html':'index.html'),'utf8')
 const code=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(([,s,src])=>s?fs.readFileSync(path.join(dir,s),'utf8'):src).join('\n;\n')
 const render=process.argv.includes('--render')
 const noOp=()=>{}
@@ -15,7 +15,7 @@ function makeCanvas(){
  return Object.assign(cv,{width:1440,height:810,addEventListener:noOp,focus:noOp,setPointerCapture:noOp,remove:noOp,style:{},getBoundingClientRect:()=>({left:0,top:0,width:1440,height:810})})
 }
 const display=makeCanvas(),handlers={},docEvents={}
-const element={removeAttribute:noOp,replaceChildren:noOp,appendChild:noOp,addEventListener:noOp,prepend:noOp,
+const element={style:{setProperty:noOp},removeAttribute:noOp,replaceChildren:noOp,appendChild:noOp,addEventListener:noOp,prepend:noOp,
  classList:{toggle:noOp},contains(node){return node===this},setPointerCapture:noOp,
  querySelector:()=>({style:{}}),querySelectorAll:()=>[element,element],
  getBoundingClientRect:()=>({width:1440,height:810,top:0,left:0,bottom:810})}

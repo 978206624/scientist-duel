@@ -1,7 +1,7 @@
 // Touch geometry uses the same 1440×810 space as loc(). The 134-wide targets
 // remain 44 CSS px across on a 320-wide portrait viewport with 54 px of insets.
 function compactKey(id){return id===7?'n':id===8?'m':'o'}
-const slots={full:'hljkoubnmi',compact:'hlj*uki'}
+const slots={full:'hljkoubnmi',compact:'hlu*jki'}
 const layoutName=()=>prefs.assist?'compact':'full'
 let editor=null,drag=null
 function homeLayout(name){
@@ -9,7 +9,7 @@ function homeLayout(name){
  const keys=slots[name],cols=name==='full'?5:4
  for(let i=0;i<keys.length;i++){
   const row=i>=cols?1:0
-  const col=i%cols+(row&&name==='compact'?1:0)
+  const col=i%cols+(row&&name==='compact' ? .5 : 0)
   map[keys[i]]=[1360-(cols-1-col)*136,592+136*row]
  }
  return map

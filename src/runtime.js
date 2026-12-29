@@ -38,6 +38,7 @@ function mainFrame(now){
  if(view==='replay'){accumulator=0;replayFrame(wall);syncAccess()}
  else if(view!=='fight'){
   accumulator=0;badFrames=0
+  if(resultAnimating)dirty=true
   if(dirty){renderMenu();syncAccess()}
  }
  requestAnimationFrame(mainFrame)
