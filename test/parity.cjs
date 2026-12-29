@@ -1,4 +1,4 @@
-// Golden trace from the unmodified V2.1 standalone, using Node 24.
+// Golden trace shared by the unmodified V2.1 and V2.2 standalones, using Node 24.
 // Run with node test/parity.cjs --packed on the same JS runtime.
 require('./harness.cjs')(async()=>{
  const guard=require('node:crypto').createHash('sha256')
@@ -15,7 +15,7 @@ require('./harness.cjs')(async()=>{
     input(k,true);if(k!=='l')input(k,false)
    }
    if(n%24===19)for(const k of ['d','a','l'])input(k,false)
-   tick(1/120)
+   practiceStep(1/120)
    // Compare every fighter field, including AI observation, attack timers, physics
    // and all buffers, on the same simulated step. Exclude only presentation state.
    const snapshot=JSON.stringify([fighters,stat,freeze,phase,delay,winner,ended,paused,elapsed,time,slow,seed,round,wins,cuts.map(x=>[x.p.i,x.t,x.length,x.big])])
@@ -28,5 +28,5 @@ require('./harness.cjs')(async()=>{
  const assert=require('node:assert/strict')
  assert.equal(frames,75600)
  assert.equal(actual,'2a87dfe3c2d0716c2972bc0f5672336fe7018f595df924a8b830a6a7101da092')
- console.log('OK · 90 ordered pairs, '+frames+' fixed-step states identical to V2.1')
+ console.log('OK · 90 ordered pairs, '+frames+' fixed-step states identical to V2.2')
 }).catch(e=>{console.error(e.stack.slice(0,460));process.exitCode=1})

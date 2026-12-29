@@ -72,7 +72,7 @@ function header(title,enLabel,back=goBack){
  }else button(1190,44,180,62,'‹  返回',back,false,23)
 }
 function chooseMode(name){
- mode=name;rematch=null;activeRun=null;selectionSide=0;lesson=0;dummy=0;trial=0
+ mode=name;rematch=null;activeRun=null;paused=ended=lessonDone=false;selectionSide=0;setCourse(0);trial=0
  if(mode==='arcade')cpu=routeId(0,pick)
  if(cpu===pick)cpu=randomRival()
  openView('select')
@@ -101,7 +101,7 @@ function showcase(){
   c.save()
   poly([x,0,x+w,0,x+w+slant,810,x+slant,810],ink);c.clip()
   const size=id===0?626:561,y=id===0?72:id===5?182:108
-  c.drawImage(portraits[id],x-(size-w)/2-33,y,size,size)
+  c.drawImage(menuPortrait(id),x-(size-w)/2-33,y,size,size)
   rect(x-130,0,w+300,810,grad(0,0,0,810,'#090e21','#0e173c00','#0e173c00','#080d20'))
   rect(x-125,0,w+245,810,grad(0,0,0,810,'#00000000',col+'00',col+'20'))
   line(x,0,x+slant,810,col+'90',4)
@@ -119,7 +119,7 @@ function portraitCard(x,y,id,i){
  const hot=enabled&&hit(x,y,424,302,i?'选择对手':'选择玩家',()=>{selectionSide=i;dirty=true})
  tile(x,y,424,302,grad(x,y,x+424,y+300,col+'30','#0a1327'),hot?white:selected?col:edge,selected||hot?3:1)
  c.save();c.clip()
- c.drawImage(portraits[id],x+168,y,284,284)
+ c.drawImage(menuPortrait(id),x+168,y,284,284)
  rect(x+100,y,324,300,grad(x+130,y,x+320,y,'#0e182d','#0c152500'))
  rect(x,y+151,424,151,grad(0,y+151,0,y+292,'#08102200','#081022','#081022'));c.restore()
  label(i?mode==='local'?'2P   /   玩家':'CPU   /   对手':'1P   /   玩家',x+21,y+43,21,col,'left')
@@ -134,7 +134,7 @@ function rosterGrid(y,current,fn,second=-1){
   const x=70+id%5*262,Y=y+Math.floor(id/5)*100
   const hot=hit(x,Y,250,89,roster[id],()=>fn(id)),sel=current===id,alt=second===id,col=palette[id]
   tile(x,Y,250,89,grad(x,Y,x+250,Y,col+'3a','#101a2c'),hot?white:sel?gold:alt?ice:edge,hot||sel||alt?3:1)
-  c.save();c.clip();c.drawImage(portraits[id],x,Y,92,92);c.restore()
+  c.save();c.clip();c.drawImage(menuPortrait(id),x,Y,92,92);c.restore()
   textFit(roster[id],x+105,Y+40,140,25,white)
   textFit(en[id],x+106,Y+65,135,14,col)
   if(view==='select'&&(sel||alt)){
@@ -154,9 +154,10 @@ function selectMenu(){
  }else label('同屏对战  /  2 PLAYERS',720,198,25,ice)
  if(mode==='arcade'){
   label('挑战路线   ·   5 战',720,269,23,dim)
-  route.forEach((_,i)=>{const x=535+76*i;c.drawImage(portraits[routeId(i,pick)],x,289,64,60);if(i===4)rect(x,346,64,3,gold)})
+  route.forEach((_,i)=>{const x=535+76*i;c.drawImage(menuPortrait(routeId(i,pick)),x,289,64,60);if(i===4)rect(x,346,64,3,gold)})
  }else if(mode==='practice'){
-  lessons.forEach((name,i)=>button(526+i%2*200,233+Math.floor(i/2)*62,188,52,(i&&book.drills&(1<<(i-1))?'✓ ':'')+name,()=>{lesson=i;dirty=true},lesson===i,20))
+  lessons.forEach((name,i)=>button(526+i%2*200,233+Math.floor(i/2)*62,188,52,(i&&book.drills&(1<<(i-1))?'✓ ':'')+name,()=>{setCourse(i);dirty=true},currentCourse()===i,21))
+  button(526,45,388,68,'专项训练   ›',()=>openView('courses'),false,24)
  }else if(mode==='trial'){
   button(526,232,62,58,'‹',()=>cycleTrial(-1));button(852,232,62,58,'›',()=>cycleTrial(1))
   label(trials[trial][0]+(book.trials&(1<<trial)?'  ✓':''),720,270,25,gold)
@@ -181,7 +182,7 @@ function cycleTrial(d){trial=(trial+d+trials.length)%trials.length;dirty=true}
 function archive(){
  const id=archiveId,C=palette[id]
  header('科学家档案','S C I E N T I S T S    /    '+String(id+1).padStart(2,'0'))
- tile(71,161,356,356,ink,C,2);c.save();c.clip();c.drawImage(portraits[id],71,161,356,356);c.restore()
+ tile(71,161,356,356,ink,C,2);c.save();c.clip();c.drawImage(menuPortrait(id),71,161,356,356);c.restore()
  label(roster[id],474,221,47,white,'left')
  label(en[id]+'   ·   '+profiles[id][1],476,260,21,C,'left')
  label('“'+profiles[id][4]+'”',475,320,27,gold,'left')
@@ -283,14 +284,15 @@ function opts(){
   const items=subpage===0?[
    ['sound','游戏声音'],['volume','主音量',['静音','25%','50%','75%','100%']],['music','背景音乐'],['quality','画面精度',['自动','高清','流畅']],
    ['shake','震屏与镜头缩放'],['flash','命中闪光'],['lite','简化必杀演出'],['announce','本地语音播报']
-  ]:[['control','触屏按键',['自动','显示','隐藏']],['assist','精简触屏布局'],['scale','按键大小',['小','中','大']],['offset','按键位置',['靠下','标准','靠上']],['opacity','按键透明度',['低','中','高']],['repeat','长按普通攻击连发']]
+  ]:[['control','触屏按键',['自动','显示','隐藏']],['assist','精简触屏布局'],['scale','按键大小',['小','中','大']],['offset','按键位置',['靠下','标准','靠上']],['opacity','按键透明度',['低','中','高']],['repeat','长按普通攻击连发'],['leftHand','左手出招'],['tips','实战提示',['首场','始终','关闭']]]
+  if(subpage===1)button(743,37,394,76,'自定义触屏布局',startLayout,true,26)
   items.forEach(([k,n,choices],i)=>{
    const x=70+i%2*663,y=257+Math.floor(i/2)*109
    tile(x,y,634,90,'#101c32',edge)
    label(n,x+28,y+56,26,white,'left')
    button(x+390,y+12,224,66,choices?choices[prefs[k]]:k==='announce'&&prefs[k]&&!localVoice()?'缺少本地语音':prefs[k]?'开启':'关闭',()=>setPref(k,choices?.length),!choices&&prefs[k],23)
   })
-  textFit(subpage===0?'语音使用设备上的中文语音包。缺少本地语音时仅保留屏幕提示。':'精简布局保留轻拳、重拳、格挡、翻滚、投技、必杀。触屏仅控制 1P。',70,743,1260,22,dim)
+  textFit(subpage===0?'语音使用设备上的中文语音包。缺少本地语音时仅保留屏幕提示。':'精简布局保留六个常用键，按角色补充超杀或腿技。实战提示用于自由对战。',70,743,1260,22,dim)
  }else{
   const side=subpage-2
   keyNames.forEach((n,i)=>{
@@ -304,7 +306,7 @@ function opts(){
 }
 function nextLesson(){
  if(rematch){replayAfterDrill();return}
- if(lesson<3){lesson++;dummy=0;restartTraining();resumeMatch()}
+ if(currentCourse()<3){setCourse(lesson+1);restartTraining();resumeMatch()}
  else chooseMode('practice')
 }
 function pauseMenu(){
@@ -322,14 +324,16 @@ function pauseMenu(){
  if(mode==='practice'){
   if(rematch)button(74,681,438,68,'返回再战',replayAfterDrill)
   label('训练项目',x,274,23,ice,'left')
-  lessons.forEach((l,i)=>button(x+360*(i%2),303+Math.floor(i/2)*82,344,68,l,()=>{lesson=i;dummy=0;restartTraining();resumeMatch()},lesson===i))
+  button(960,233,343,56,'专项训练   ›',()=>openView('courses'),false,23)
+  lessons.forEach((l,i)=>button(x+360*(i%2),303+Math.floor(i/2)*82,344,68,l,()=>{setCourse(i);restartTraining();resumeMatch()},currentCourse()===i))
   label('自由训练对手',x,517,23,ice,'left')
-  dummies.forEach((l,i)=>button(x+360*(i%2),546+Math.floor(i/2)*82,344,68,l,()=>{lesson=0;dummy=i;restartTraining();resumeMatch()},!lesson&&dummy===i))
+  dummies.forEach((l,i)=>button(x+360*(i%2),546+Math.floor(i/2)*82,344,68,l,()=>{setCourse(0,i);restartTraining();resumeMatch()},!currentCourse()&&dummy===i))
  }else{
   label('当前比分    '+wins.join('  —  '),x,274,27,gold,'left')
   paragraph(profiles[pick][2],x,356,736,25,white)
   label('轻拳 → 重拳 → 必杀 → 超杀',x,464,29,ice,'left')
   paragraph('低扫用蹲防，跳攻用站防。对手一直格挡时，靠近使用投技。',x,527,690,22)
+  if(touchSeen&&mode!=='local')button(602,696,698,72,prefs.assist?'切换至全键布局':'切换至精简布局',()=>setPref('assist'),false,25)
   if(mode==='local')textFit('2P    '+actions.map(k=>keyName(k,1)).join('  '),x,648,736,19,gold)
   else if(activeRun)label('进度已保留到本场开局。',x,648,23,gold,'left')
  }
@@ -340,7 +344,7 @@ function resultMenu(){
  const col=s.result<0?'#ff978e':gold
  const id=s.result<0?cpu:pick
  c.save();tile(72,92,508,614,ink,col,2);c.clip()
- c.drawImage(portraits[id],0,90,625,625)
+ c.drawImage(menuPortrait(id),0,90,625,625)
  rect(72,325,510,390,grad(0,325,0,700,'#06112500','#070f22da','#081125'))
  c.restore()
  label(roster[id],112,586,58,white,'left')
@@ -377,7 +381,7 @@ function messageMenu(){
 }
 function renderMenu(){
  targets=[];c.save();stars()
- const render={restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
+ const render={layout:layoutMenu,courses:courseMenu,restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
  render();c.restore();dirty=false
  if(cursor>=targets.length)cursor=0
 }
@@ -385,6 +389,8 @@ function goBack(){
  if(binding!==null){binding=null;dirty=true;return}
  if(view==='fight'){pauseMatch();return}
  if(view==='pause'){resumeMatch();return}
+ if(view==='layout'){closeLayout(false);return}
+ if(view==='courses'){openView(paused?'pause':'select');return}
  if(view==='guide'){openView(previous);return}
  if(view==='settings'){openView(settingsFrom);return}
  if(view==='confirm'){openView('select');return}

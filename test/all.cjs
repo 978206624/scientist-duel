@@ -5,7 +5,7 @@ const path=require('node:path')
 process.chdir(path.resolve(__dirname,'..'))
 const run=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit'})
 run('build.mjs')
-const offline=fs.readFileSync('dist/scientist-duel-v2.2.html','utf8')
+const offline=fs.readFileSync('dist/scientist-duel-v2.3.html','utf8')
 const packed=JSON.parse(offline.match(/const packed=(\{[^\n]+\})/)[1])
 const art=fs.readdirSync('assets').filter(p=>p.endsWith('.webp'))
 assert.equal(art.length,26)
@@ -18,31 +18,24 @@ const deploy=fs.readFileSync('dist/scientist-game/index.html','utf8')
 assert.equal(deploy===offline.replace('data:image/png;base64,'+cover,'preview.png'),true,'different deployment code')
 assert.deepEqual(fs.readFileSync('dist/scientist-game/preview.png'),fs.readFileSync('preview.png'))
 console.log('OK · offline and deployment, 26 byte-identical WebPs and original preview.png')
-// Release comparison with the files from scientist-duel-v2.1.zip.
+// Locked to the original b25bc7e tree, including every simulation module.
 const digest=require('node:crypto').createHash('sha256')
-const locked='moves rules science ai combat journey career backup replay hud world'.split(' ')
-for(const file of locked){
- let source=fs.readFileSync('src/'+file+'.js','utf8')
- // V2.2 passes the pre-resolution boxes to the FX renderer. Permit only these two edits.
- if(file==='combat'){
-  assert.ok(source.includes('return {geometry,p,q,k,m,d,grab,')&&source.includes('fx.push(impactMark(e,msg,level))'))
-  source=source.replace('return {geometry,p,q,k,m,d,grab,','return {p,q,k,m,d,grab,')
-   .replace('fx.push(impactMark(e,msg,level))',`fx.push({x:q.x-dir*50,y:((m?.foot&&m.direction==='下')?570:448)-q.y,t:.46,
-  s:msg,level,dir,theme:p.id,foot:m?.foot})`)
- }
- digest.update(source)
-}
+const locked='moves rules science ai combat journey backup world poses feedback sound'.split(' ')
+for(const file of locked)digest.update(fs.readFileSync('src/'+file+'.js'))
 for(const file of art.sort())digest.update(fs.readFileSync('assets/'+file))
-assert.equal(digest.digest('hex'),'d628e5bb81d44755b2d1b4bd3bce1bd30e6985260cd84b4efab11c61c8696c26','unexpected change outside the V2.1 visual event handoff')
-console.log('OK · V2.1 simulation parity, 11 modules checked, 26 original images')
+digest.update(fs.readFileSync('preview.png'))
+assert.equal(digest.digest('hex'),'55f8d1a3f081763d2d2887b0cb514a8caca94b23f4db8b2471076c12db88b22a','unexpected change to V2.2 core, assets or cover')
+console.log('OK · V2.2 simulation parity, 11 locked modules, all 26 original images and cover')
 for(const t of ['fight','mechanics','training','science'])run('test/'+t+'.cjs')
 for(const flag of [[],['--packed']]){
- for(const t of ['animation','feed','devices','flow','expedition'])run('test/'+t+'.cjs',...flag)
+ for(const t of ['animation','mobile','drills','comfort','feed','devices','flow','expedition'])run('test/'+t+'.cjs',...flag)
 }
 run('test/matches.cjs','--packed')
-for(const t of ['flow','render','expedition','scenes'])run('test/'+t+'.cjs','--packed',...process.argv.includes('--render')?['--render']:[])
+for(const t of ['flow','render','expedition','scenes',...process.argv.includes('--render')?['comfort']:[]])run('test/'+t+'.cjs','--packed',...process.argv.includes('--render')?['--render']:[])
 if(process.argv.includes('--balance')){
  run('test/parity.cjs','--packed')
  run('test/balance.cjs','10','--extra','--pairs')
  run('test/patterns.cjs','10','--csv')
+ for(const f of ['matchups.csv','patterns.csv'])assert.deepEqual(fs.readFileSync('dist/'+f),fs.readFileSync('docs/'+f),'balance drift '+f)
+ console.log('OK · both balance CSVs match V2.2')
 }

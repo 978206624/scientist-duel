@@ -56,22 +56,19 @@ function fieldButton(x,y,w,h,name,fn){
  tile(x,y,w,h,'#071322d9','#435370',1.5)
  textFit(name,x+w/2,y+h*.5+8,w-14,22,white,'center')
 }
-function touchLayout(){
- const extra=prefs.offset*24,r=[37,43,48][prefs.scale]
- const list=prefs.assist?'hljuki':'hljkoubnmi'
- const n=list.length/2
- const out=[{k:'pad',x:165,y:678-extra,r:111}]
- for(let j=0;j<list.length;j++){
-  const col=j%n,row=Math.floor(j/n)
-  out.push({x:1353-(n-1-col)*108,y:748-extra-(1-row)*106,r,k:list[j]})
- }
- return out
-}
-function virtualPad(){
+function virtualPad(cue){
  buttons=touchLayout()
  const p=fighters[0]
  c.save();c.globalAlpha=[.94,.79,.59][prefs.opacity]
  for(const {k,x,y,r} of buttons){
+  const focus=k===cue||k==='pad'&&cue&&'adws'.includes(cue)
+  if(focus){
+   oval(x,y,r+5,r+5,'#ffd46e38',gold,4)
+   if(k==='pad'){
+    const a=cue==='s'?pi/2:cue==='a'?pi:0
+    oval(x+Math.cos(a)*81,y+Math.sin(a)*81,20,20,gold)
+   }
+  }
   if(k==='pad'){
    oval(x,y,r,r,'#091327ca','#9cb6de',3)
    for(let i=0;i<4;i++){
@@ -83,7 +80,7 @@ function virtualPad(){
    const available=p.mp>=(cost[k]||0)&&(k!=='b'||p.mp>=50)
    const col=!available?'#737f97':'iob'.includes(k)?gold:'knm'.includes(k)?'#99dfff':'#afd5cb'
    oval(x,y,r,r,p.keys[k]?col:'#0b1427ee',col,p.keys[k]?5:2)
-   textFit(keyNames[actions.indexOf(k)],x,y+9,r*1.7,24,p.keys[k]?ink:col,'center')
+   textFit(keyNames[actions.indexOf(k)],x,y+9,r*1.7,29,p.keys[k]?ink:col,'center')
   }
  }
  c.restore()
@@ -96,7 +93,7 @@ function combatHUD(){
  for(const p of fighters)playerHUD(p)
  fieldButton(653,6,134,50,'Ⅱ  暂停',pauseMatch)
  label(mode==='practice'?'∞':Math.ceil(time),720,113,54,white,'center','italic bold')
- textFit(mode==='practice'?lessons[lesson]:'ROUND  0'+round,720,144,188,18,gold,'center')
+ textFit(mode==='practice'?courses[currentCourse()]:'ROUND  0'+round,720,144,188,18,gold,'center')
  if(phase==='intro'||phase==='result'){
   const intro=phase==='intro'
   const phrase=intro?(delay>.46?(boss?'首领战':'ROUND  '+round):'FIGHT !'):
@@ -109,22 +106,27 @@ function combatHUD(){
  if(mode==='practice'){
   const p=fighters[0]
   tile(370,164,700,66,'#091122dc',edge)
-  const keys=['','lj','u','jki'][lesson]
+  const id=currentCourse(),keys=['','lj','u','jki','s','h','j'][id]
   const sequence=touchOn()?'':'    /    '+[...keys].map(k=>keyName(k)).join(' → ')
-  textFit(lesson?drills[lesson]+sequence:dummies[dummy]+'   ·   最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak,720,206,672,25,white,'center')
+  textFit(id?instructions[id]+sequence:dummies[dummy]+'   ·   最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak,720,206,672,25,white,'center')
   if(!lessonDone)trainingPanel()
   if(lessonDone){
    rect(0,0,1440,810,'#030717ad')
    tile(361,220,718,353,'#10192b',gold,2)
    label('练习达成',720,326,48,gold)
-   label(lessons[lesson]+'    /    '+lesson+'  ·  3',720,379,24,dim)
-   targets=[];button(430,432,274,78,rematch?'返回再战':lesson===3?'返回选人':'下一课',nextLesson,true)
+   label(courses[id]+'    /    '+(id>3?'专项训练':lesson+'  ·  3'),720,379,24,dim)
+   targets=[];button(430,432,274,78,rematch?'返回再战':id>=3?'返回选人':'下一课',nextLesson,true)
    button(737,432,274,78,'再练一次',restartTraining)
    return
   }
  }
- if(touchOn())virtualPad()
- const x=touchOn()?542:720,w=touchOn()?480:1080
+ const hint=liveHint()
+ if(hint){
+  tile(424,163,592,57,'#071127ef',gold,2)
+  textFit(hint.msg,720,201,558,28,gold,'center')
+ }
+ if(touchOn())virtualPad(hint?.key)
+ const x=touchOn()?(prefs.leftHand?922:518):720,w=touchOn()?362:1080
  const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:venues[stageNo]
  let help=touchOn()?'轻拳 → 重拳 → 必杀':'轻拳 '+keyName('j')+'  →  重拳 '+keyName('k')+'  →  必杀 '+keyName('i')+'   /   格挡 '+keyName('l')+'   ·   投技 '+keyName('u')
  if(mode==='practice')help=fighters[0].history.map(s=>{
@@ -135,6 +137,7 @@ function combatHUD(){
  if(mode==='lab')help=activeRun.tech.map(i=>experiments[i][0]).join('  ·  ')||'击败对手，选择首项强化'
  if(mode==='arcade')help=stageTip(activeRun.index)
  if(mode==='local')help=touchOn()?'2P 使用键盘或手柄':'2P    '+actions.map(k=>keyName(k,1)).join('  ')
+ if(drill&&mode==='practice')help=exerciseHint()
  textFit(heading,x,718,w,24,gold,'center')
  textFit(help,x,760,w,20,white,'center')
  if(mode!=='practice'&&phase==='fight'&&time<=10&&time>0)rect(642,116,156*time/10,5,'#ff7658')

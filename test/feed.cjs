@@ -6,6 +6,8 @@ require('./harness.cjs')(async()=>{
  const before=localStorage.getItem(saveKey),snapshot=JSON.stringify(book)
  const target=document.querySelector('#duel')
  assert.equal(view,'feed')
+ assert.deepEqual([portraits,atlases,motionArt,actionArt,pics].map(a=>a.filter(Boolean).length),[2,2,2,2,0])
+ assert.ok(portraits[0]&&portraits[1])
  assert.ok(muted&&fx.length&&fighters.some(p=>p.hp<100))
  assert.deepEqual([pick,cpu],[0,1])
  const base={target,pointerType:'touch',pointerId:11,isPrimary:true,button:0,clientX:55,clientY:76,timeStamp:42,preventDefault(){}}
@@ -40,6 +42,9 @@ require('./harness.cjs')(async()=>{
  assert.ok(blocked)
  assert.ok(targets.some(t=>t.name==='全部模式'))
  assert.equal(targets[0].name,'开始对战')
+ await Promise.all(requests.values())
+ assert.equal(portraits.filter(Boolean).length,10)
+ assert.equal(pics.filter(Boolean).length,0)
  targets.find(t=>t.name==='继续挑战').fn();assert.equal(view,'draft')
  assert.deepEqual(activeRun.offer,[0,1,5]);assert.equal(activeRun.health,63)
  assert.equal(localStorage.getItem(saveKey),before)

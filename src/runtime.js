@@ -28,7 +28,7 @@ function mainFrame(now){
   if(prefs.quality===1&&canvas.width!==1440)renderSize(1440)
   accumulator=mode==='practice'&&stepHold?0:accumulator+wall
   while(accumulator>=1/120&&view==='fight'&&!ended&&!paused){
-   tick(1/120);sampleRound();accumulator-=1/120
+   practiceStep(1/120);sampleRound();accumulator-=1/120
   }
   if(view==='fight'){
    commentaryStep();arena(wall)

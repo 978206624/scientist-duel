@@ -33,6 +33,7 @@ function nav(dx,dy){
  if(best>=0){cursor=best;dirty=true}
 }
 function menuKey(code){
+ if(code==='KeyR'&&['results','replay'].includes(view)&&canRetryNow()){quickRetry();return}
  if(view==='replay'&&code==='Space'){toggleReplay();return}
  if(code==='Enter'||code==='NumpadEnter'||code==='Space'){activate();return}
  if(code==='Escape'){goBack();return}
@@ -109,6 +110,7 @@ function pointerDown(e){
  e.preventDefault();canvas.focus({preventScroll:true})
  if(e.pointerType==='touch')touchSeen=true
  const [x,y]=loc(e),id=e.pointerId
+ if(view==='layout'&&beginMove(e,x,y))return
  if(view!=='fight'||lessonDone){
   if(binding!==null){binding=null;dirty=true;return}
   const j=atTarget(x,y)
@@ -121,7 +123,7 @@ function pointerDown(e){
  if(!touchOn())return
  if(!buttons.length)buttons=touchLayout()
  for(const b of buttons){
-  if(Math.hypot(x-b.x,y-b.y)>b.r+6)continue
+  if(Math.hypot(x-b.x,y-b.y)>b.hit)continue
   if(b.k==='pad'&&stickId!==null)return
   canvas.setPointerCapture(id);pointers.set(id,b.k)
   if(b.k==='pad'){stickId=id;stick(x,y)}
@@ -130,6 +132,7 @@ function pointerDown(e){
  }
 }
 function pointerEnd(e){
+ if(view==='layout'){endMove(e);return}
  const id=e.pointerId
  if(stickId===id){
   for(const k of 'adws')releaseSource('joy'+k)
@@ -138,6 +141,7 @@ function pointerEnd(e){
  pointers.delete(id);releaseSource('ptr'+id)
 }
 function pointerMove(e){
+ if(view==='layout'&&drag){moveControl(e);return}
  const [x,y]=loc(e)
  if(e.pointerId===stickId){stick(x,y);return}
  if(e.pointerType==='touch')return
@@ -151,8 +155,8 @@ function pointerMove(e){
 function hookInput(){
  window.addEventListener('keydown',keyboard)
  window.addEventListener('keyup',keyboard)
- window.addEventListener('blur',pauseMatch)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseMatch()})
+ window.addEventListener('blur',()=>{if(drag){drag=null;dirty=true}pauseMatch()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(drag){drag=null;dirty=true}pauseMatch()}})
  canvas.addEventListener('pointerdown',pointerDown)
  canvas.addEventListener('pointermove',pointerMove)
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,pointerEnd)

@@ -4,7 +4,7 @@ function homeMenu(){
  showcase()
  atom(90,56,26,gold)
  label('星 环 擂 台',131,66,26,white,'left')
- label('VOL.  02     /     2.2',333,64,17,dim,'left')
+ label('VOL.  02     /     2.3',333,64,17,dim,'left')
  textFit('S C I E N T I S T    D U E L',70,136,512,18,gold)
  c.save();c.translate(60,238);c.transform(1,0,-.09,1,0,0);c.shadowColor=ink;c.shadowBlur=17
  textFit('科学家对决',0,0,575,104,grad(0,-103,0,3,white,'#fff2c8','#f4af49'),'left','900')
@@ -51,7 +51,7 @@ function chapterMenu(){
  const n=activeRun.index,[title,verse]=fieldNotes[n]
  const id=chapterEnd?pick:cpu,C=palette[id]
  c.save();tile(807,57,572,696,ink,C,2);c.clip()
- c.drawImage(portraits[id],728,50,719,720)
+ c.drawImage(menuPortrait(id),728,50,719,720)
  rect(807,420,575,345,grad(0,420,0,743,'#090e2100','#0a1020f9'))
  c.restore()
  label(roster[id],854,656,52,white,'left')
@@ -101,7 +101,7 @@ function hubMenu(){
   researchGoals.forEach((task,id)=>{
    const x=70+660*(id%2),y=300+93*Math.floor(id/2),on=skinAvailable(id),hot=hit(x,y,638,82,roster[id],()=>switchSkin(id))
    tile(x,y,638,82,hot?'#203850':'#0e1b31',hot?white:on?gold:edge,2)
-   c.drawImage(portraits[id],x+8,y+5,72,72)
+   c.drawImage(menuPortrait(id),x+8,y+5,72,72)
    textFit(roster[id],x+99,y+34,250,24,white)
    textFit((book.research[id]?'✓  ':'')+task,x+99,y+65,380,20,dim)
    textFit(on?book.skins[id]?'极光色':'原色':'未解锁',x+608,y+50,155,21,on?gold:dim,'right')
@@ -140,6 +140,7 @@ function ranksMenu(){
  textFit('胜利、推进关数、连击、精准格挡、剩余生命和时间影响积分。街机与远征需通关，生存挑战在落败后结算。',72,768,1292,20,dim)
 }
 function resultActions(s,x){
+ // Leave the main action first in focus order, add optional shortcuts below.
  const more=activeRun&&s.victory&&!s.complete
  const restart=mode==='lab'||mode==='survival'||s.complete
  const action=more?resumeRun:restart?()=>{
@@ -157,6 +158,9 @@ function resultActions(s,x){
  paragraph(tip,x,508,715,22,dim,2)
  const title=more?mode==='lab'?'选择科研成果':'下一战   ›':restart?'重新挑战':'再战一局'
  button(x,590,707,81,title,action,true,29)
+ const ko=tape.length>1&&finishFrame()>=0
+ if(ko)button(73,720,canRetryNow()?244:505,75,'终结回放',()=>openReplay(true),false,26)
+ if(canRetryNow())button(ko?332:73,720,ko?246:505,75,'快速再战',quickRetry,false,26)
  const secondary=mode==='daily'?['每日挑战',()=>openView('day')]:
   mode==='arcade'&&s.complete?['个人结局',()=>{chapterEnd=true;openView('chapter')}]:['重新选人',()=>chooseMode(mode)]
  const row=[secondary,['主菜单',home]]

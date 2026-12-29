@@ -12,6 +12,14 @@ const pixelRatio=()=>window.devicePixelRatio||1
 // A cut-in pauses the fight. Retain that small stage until the cut or layout changes.
 const frozen=document.createElement('canvas')
 let frozenCut=null
+const faces=[]
+function portrait(id){
+ if(faces[id])return faces[id]
+ const img=faces[id]=document.createElement('canvas')
+ img.width=img.height=320
+ img.getContext('2d').drawImage(portraits[id],0,0,320,320)
+ return img
+}
 cover.addEventListener('load',()=>{if(inFeed)resizePending=true})
 
 function demoStep(step){
@@ -63,8 +71,11 @@ function openFeed(){
   for(const id of [0,1])group[id]?.decode?.().catch(()=>{})
  }
  feed.prepend(plate,screen,crest)
+ // Bound the first frame on high-DPI phones. Static art stays at native density.
+ if(pixelRatio()>=1.8&&Math.min(window.innerWidth,window.innerHeight)<520)feedQuality=.85
  demoRound();backdrop();layoutFeed()
  if(frame)draw(0)
+ if(window.requestIdleCallback)window.requestIdleCallback(()=>{if(inFeed&&ready){portrait(0);portrait(1)}})
  lastT=accumulator=0
 }
 function fail(){
@@ -76,6 +87,7 @@ function enterSelect(){
  if(!ready){enterPending=true;return}
  inFeed=ready=false
  feed.hidden=true;viewport.hidden=false
+ faces.length=0
  for(const layer of [plate,screen,crest,frozen]){layer.remove();layer.width=layer.height=1}
  cover.removeAttribute('src')
  feedStage=frame=feedTap=frozenCut=null
@@ -84,7 +96,7 @@ function enterSelect(){
  phase='intro';round=1;wins=[0,0];winner=-1;time=99;focus=720
  accumulator=lastT=clock=beat=freeze=shake=flash=zoom=slow=delay=0
  fighters=[];cuts=[];fx=[];resetStat();clearTape()
- chooseMode('vs');renderMenu();syncAccess()
+ menuArt();chooseMode('vs');renderMenu();syncAccess()
 }
 
 // 背景、人物立绘和渐变只在载入、转屏或调整分辨率时合成。
@@ -95,14 +107,14 @@ function layoutFeed(reframeOnly=false){
  const portrait=h>=w,compact=portrait&&w/h>=2/3
  const ground=r.top+r.height*(portrait?(compact ? .711 : .672):.717)
  // 仅重绘擂台，不让整幅立绘、星空和底部按钮参与每帧重采样。
- const lite=feedQuality<1
+ const lite=feedQuality<=.75
  const width=lite?Math.min(Math.round(r.width*.935),portrait?310:454)
                  :Math.min(w,Math.max(496,Math.round(r.height*.962)),720)
  const ox=Math.max(0,Math.round(cx-width/2))
  const stageUp=lite?Math.min(249,r.height*(portrait ? .308 : .47)):Math.min(337,r.height*(portrait ? .38 : .51))
  const oy=Math.round(ground-stageUp)
  const height=Math.round(ground+Math.min(lite?46:66,r.height*.081))-oy
- const high=Math.min(pixelRatio()||1,2,Math.sqrt(304000/(width*height)))
+ const high=Math.min(pixelRatio()||1,2,Math.sqrt((feedQuality<1?158000:284000)/(width*height)))
  const density=lite?1:Math.max(1,high)
  const pixels=Math.min(pixelRatio()||1,2,Math.sqrt(1750000/(w*h)))
  frozenCut=null
@@ -274,11 +286,11 @@ function updateFeed(dt,t,step){
  if(resizePending)layoutFeed()
  if(!frame)return
  // 慢设备只收紧演示的活动绘图区，保持原物理步长和每帧动作。
- if(feedQuality===1){
-  const samples=pixelRatio()>1.1?8:60
+ if(feedQuality>.75){
+  const samples=pixelRatio()>1.1?10:22
   if(!framesSeen)sampleStart=t
   if(++framesSeen===samples){
-   if(t-sampleStart>(samples-1)*18.3){feedQuality=.75;layoutFeed(true)}
+   if(t-sampleStart>(samples-1)*17.8){feedQuality=.75;layoutFeed(true)}
    framesSeen=0
   }
  }
@@ -340,5 +352,5 @@ duel.onpointerup=e=>{
  enterSelect()
 }
 
-return {open:openFeed,fail,update:updateFeed,camera:feedCamera}
+return {portrait,open:openFeed,fail,update:updateFeed,camera:feedCamera}
 })()

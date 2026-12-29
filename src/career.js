@@ -6,13 +6,13 @@ const defaultMapping=[
  ['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyN','KeyM','KeyL','KeyH','KeyU','KeyB','KeyI','KeyO'],
  ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Numpad1','Numpad2','Numpad4','Numpad5','Numpad3','Numpad0','Numpad6','NumpadDecimal','Numpad7','Numpad8']
 ]
-const defaults={announce:false,sound:true,music:true,shake:true,flash:true,lite:false,repeat:false,quality:0,control:0,scale:1,opacity:1,offset:0,assist:false,volume:3}
+const defaults={announce:false,sound:true,music:true,shake:true,flash:true,lite:false,repeat:false,quality:0,control:0,scale:1,opacity:1,offset:0,assist:false,volume:3,leftHand:false,tips:0}
 const milestones=[
  ['第一束光','赢得一场单人比赛',s=>s.won>0],
  ['无损实验','满血赢下最后一回合',s=>s.perfect>0],
  ['连续反应','完成 4 连击',s=>s.max>=4],
  ['镜面反射','累计精准格挡 5 次',s=>s.parries>=5],
- ['结业证书','通过 3 项教学',s=>s.drills===7],
+ ['结业证书','通过 3 项教学',s=>(s.drills&7)===7],
  ['星环之冠','通关街机挑战',s=>s.crowns>0],
  ['极限样本','生存连胜 5 场',s=>s.streak>=5],
  ['实验先锋','完成全部 5 项试炼',s=>s.trials===31],
@@ -25,7 +25,7 @@ const emptyTen=()=>Array(10).fill(0)
 let localOK=true
 function fresh(){
  return {version:2,collection:0,expeditions:0,depth:0,day:0,today:0,days:0,mirrors:0,
-  ranks:[],skins:emptyTen(),research:emptyTen(),prefs:{...defaults},mapping:defaultMapping.map(r=>[...r]),skill:1,chosen:0,
+  ranks:[],skins:emptyTen(),research:emptyTen(),prefs:{...defaults},layouts:{},mapping:defaultMapping.map(r=>[...r]),skill:1,chosen:0,
   played:0,won:0,max:0,damage:0,perfect:0,parries:0,crowns:0,streak:0,drills:0,trials:0,
   xp:emptyTen(),wonBy:emptyTen(),medals:emptyTen(),times:emptyTen(),run:null}
 }
@@ -53,6 +53,7 @@ function decodeStats(v){
    if(typeof y===typeof x&&(typeof x!=='number'||Number.isInteger(y)&&y>=0&&y<=({volume:4,control:2}[k]??2)))s.prefs[k]=y
   }
   if(Array.isArray(v.mapping)&&v.mapping.length===2&&v.mapping.every(row=>Array.isArray(row)&&row.length===14&&row.every(allowedKey))&&new Set(v.mapping.flat()).size===28)s.mapping=v.mapping
+  s.layouts=readLayouts(v.layouts)
   const r=v.run
   if(r&&['arcade','survival','lab'].includes(r.kind)&&[r.index,r.player,r.next,r.health,r.level,r.seconds].every(Number.isFinite)&&
    [r.player,r.next,r.level,r.index].every(Number.isInteger)&&roster[r.player]&&roster[r.next]&&difficulties[r.level]&&r.index>=0&&(r.kind!=='arcade'||r.index<5)&&r.health>=1&&r.health<=100&&r.seconds>=0&&(r.kind!=='lab'||validLab(r)))s.run=r
@@ -99,8 +100,8 @@ function resumeRun(){
 let rematch=null
 function coachAfterLoss(){
  rematch={kind:mode,run:activeRun,trial}
- lesson=stat[1].blocks>=3?2:stat[0].max<3?3:1
- activeRun=null;mode='practice';dummy=0;begin()
+ setCourse(summary.coaching.id)
+ activeRun=null;mode='practice';return begin()
 }
 function replayAfterDrill(){
  const saved=rematch
@@ -124,7 +125,7 @@ async function begin(){
  if(mode==='daily')difficulty=difficulties[1]
  if(mode==='mirror')difficulty=difficulties[2]
  if(mode==='survival')difficulty=difficulties[Math.min(2,activeRun.level+Math.floor(activeRun.index/3))]
- if(mode!=='practice'){lesson=0;dummy=0}
+ if(mode!=='practice')setCourse(0)
  openView('loading')
  try{await loadPair(pick,cpu)}catch{if(token===runningToken)openView('failure');return}
  if(token!==runningToken)return
@@ -134,10 +135,10 @@ async function begin(){
 }
 function roundReady(){
  clearTape();clearControls();roundSound()
- if(mode==='practice')skipIntro()
+ if(mode==='practice'){skipIntro();resetExercise()}
  backdrop();note(330,.32,.06,'triangle',660)
 }
-function restartTraining(){if(mode!=='practice')return;resetStat();setupRound();skipIntro();clearControls();stepHold=false}
+function restartTraining(){if(mode!=='practice')return;resetStat();setupRound();skipIntro();resetExercise();clearControls();stepHold=false}
 function finishMatch(){
  const result=Math.sign(wins[0]-wins[1]),victory=result>0
  const before=milestones.map(m=>m[2](book))
@@ -173,8 +174,9 @@ function finishMatch(){
   persist()
  }
  const badges=milestones.filter((m,i)=>!before[i]&&m[2](book)).map(m=>m[0])
- summary={points,unlocked,victory,result,newBest,badges,complete,progress,
-   tip:stat[0].low>=2?'下段攻击较多，试着按住蹲防。':stat[1].throws>=2?'对手喜欢近身投技，用跳跃或翻滚避开。':stat[0].misses>=4?'挥空较多，等靠近后再用轻击起手。':profiles[cpu][3]}
+ const coaching=mode!=='local'&&!victory?diagnosis(stat):null
+ summary={points,unlocked,victory,result,newBest,badges,complete,progress,coaching,
+  tip:coaching?coaching.tip:profiles[cpu][3]}
  openView('results')
 }
 function pauseMatch(){
@@ -183,6 +185,6 @@ function pauseMatch(){
 }
 function resumeMatch(){clearInputs();paused=false;openView('fight')}
 function home(){
- runningToken++;rematch=null;activeRun=null;paused=false;ended=false;lesson=0;dummy=0;boss=false;round=1
+ runningToken++;rematch=null;activeRun=null;paused=false;ended=false;setCourse(0);boss=false;round=1
  difficulty=difficulties[book.skill];openView('home')
 }
