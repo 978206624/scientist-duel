@@ -98,6 +98,7 @@ function verticalSelection(){
  if(mode==='vs')button(645,14,238,87,'全部模式',home,false,36)
  else if(mode==='practice')button(625,14,258,87,'专项训练   ›',()=>openView('courses'),false,32)
  heroPair(115,h)
+ if(['vs','practice','local'].includes(mode))ruleButton(243,127,410,72,30)
  if(book.run&&mode==='vs')button(17,125,209,70,'继续挑战',resumeRun,false,30)
  const tabY=123+h+plus*.047
  if(!fixedPair()){
@@ -138,6 +139,7 @@ function verticalHome(){
  c.translate(450-1021*zoom,top*.37-340*zoom);c.scale(zoom,zoom);showcase();c.restore()
  rect(0,0,900,top,grad(0,0,0,top,'#080b2055','#080b2000','#080b20d9','#080b20'))
  atom(62,66,33,gold);slant('星环擂台',119,77,320,33)
+ button(387,15,269,86,'3 对 3 团队战',()=>squads.open(),false,30)
  button(674,15,208,86,'游戏设置',()=>settings('home'),false,31)
  slant('科学家对决',450,top-24,772,102,metal(-104,110),'center')
  const y=top+8
@@ -168,7 +170,9 @@ function verticalCourses(){
  textFit('专项训练不计入胜率',450,canvas.height-70,820,32,dim,'center')
 }
 function verticalMenu(){
- if(view==='home')verticalHome()
+ if(view==='squads')squads.menu()
+ else if(view==='rulebook')ruleMenu()
+ else if(view==='home')verticalHome()
  else if(view==='courses')verticalCourses()
  else verticalSelection()
 }

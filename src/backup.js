@@ -48,7 +48,7 @@ function applyBackup(){
   cancelRestore();backupStatus='存储空间不可用，未替换当前存档。';return
  }
  book=pendingSave;pendingSave=null
- prefs=book.prefs;mapping=book.mapping;pick=book.chosen;cpu=(pick+1)%10
+ combatStyle=book.combatStyle??1;prefs=book.prefs;mapping=book.mapping;pick=book.chosen;cpu=(pick+1)%10
  localOK=true;syncVolume();home()
 }
 function restoreMenu(){

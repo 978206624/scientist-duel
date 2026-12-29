@@ -47,6 +47,7 @@ function decodeStats(v){
    if(typeof x==='number'&&Number.isSafeInteger(v[k])&&v[k]>=0)s[k]=v[k]
    if(Array.isArray(x)&&k!=='mapping'&&Array.isArray(v[k])&&v[k].length===10&&v[k].every(j=>Number.isFinite(j)&&j>=0))s[k]=v[k]
   }
+  if([0,1,2].includes(v.combatStyle))s.combatStyle=v.combatStyle
   s.chosen%=10;s.skill%=3
   for(const [k,x] of Object.entries(defaults)){
    const y=v.prefs?.[k]
@@ -63,6 +64,7 @@ function allowedKey(k){
  return typeof k==='string'&&/^(Key[A-SU-Z]|Digit[0-9]|Numpad[0-9]|Arrow(Left|Right|Up|Down)|Numpad(Add|Subtract|Divide|Multiply|Decimal)|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Shift(Left|Right)|Space|Minus|Equal|Backslash)$/.test(k)
 }
 let book=readSave(),prefs=book.prefs,mapping=book.mapping,summary=null,runningToken=0
+combatStyle=book.combatStyle??1
 pick=book.chosen;cpu=(pick+1)%10;difficulty=difficulties[book.skill]
 let muted=!prefs.sound
 function persist(){
@@ -117,8 +119,9 @@ function stageTip(i){
 async function begin(){
  if(view==='loading')return
  const token=++runningToken
+ if(teamMode())squads.start()
  if(activeRun){pick=activeRun.player;cpu=activeRun.next}
- if(mode!=='daily')book.chosen=pick
+ if(mode!=='daily'&&!teamMode())book.chosen=pick
  persist()
  difficulty=difficulties[activeRun?.level??book.skill]
  boss=mode==='mirror'||mode==='lab'&&activeRun.index===5||mode==='arcade'&&activeRun.index===4
@@ -127,13 +130,14 @@ async function begin(){
  if(mode==='survival')difficulty=difficulties[Math.min(2,activeRun.level+Math.floor(activeRun.index/3))]
  if(mode!=='practice')setCourse(0)
  openView('loading')
- try{await loadPair(pick,cpu)}catch{if(token===runningToken)openView('failure');return}
+ try{await loadPair(pick,cpu,false,teamMode()?squads.roster():[])}catch{if(token===runningToken)openView('failure');return}
  if(token!==runningToken)return
  seed=mode==='daily'?dayPlan.key:mode==='lab'?rollInt(activeRun.key+activeRun.index):(Date.now()^Math.floor(artRandom()*0x7fffffff))>>>0
  round=1;wins=[0,0];summary=null;resetStat();setupRound()
  openView('fight');roundReady()
 }
 function roundReady(){
+ footPad=false
  clearTape();clearControls();roundSound()
  if(mode==='practice'){skipIntro();resetExercise()}
  backdrop();note(330,.32,.06,'triangle',660)

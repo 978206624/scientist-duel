@@ -40,10 +40,10 @@ function menuKey(code){
  if(code==='Tab'){cursor=(cursor+1)%Math.max(targets.length,1);dirty=true;return}
  if(view==='select'&&!pickerSheet){
   if(code==='KeyR'&&!fixedPair()){cpu=randomRival();dirty=true;return}
-  if(/^Digit[123]$/.test(code)&&mode!=='local'&&mode!=='mirror'){setLevel(+code.at(-1)-1);return}
+  if(/^Digit[123]$/.test(code)&&!twoPlayers()&&mode!=='mirror'){setLevel(+code.at(-1)-1);return}
   if(code==='KeyQ'||code==='KeyE'){const step=code==='KeyQ'?-1:1
    if(mode==='trial')cycleTrial(step)
-   if(mode==='vs'||mode==='local')cycleVenue(step)
+   if(mode==='vs'||twoPlayers())cycleVenue(step)
    return}
   if(code==='KeyF'&&!fixedPair()){selectionSide^=1;dirty=true;return}
   if(['KeyA','KeyD','KeyW','KeyS'].includes(code)){
@@ -81,11 +81,11 @@ function keyboard(e){
  if(trainingKey(code)){e.preventDefault();return}
  if(phase==='intro'){skipIntro();return}
  if(mode==='practice'&&code==='Enter'){restartTraining();return}
- for(const i of mode==='local'?[0,1]:[0]){
+ for(const i of twoPlayers()?[0,1]:[0]){
   const index=mapping[i].indexOf(code)
   if(index>=0){pressSource(source,actions[index],i);return}
  }
- if(mode!=='local'&&code.startsWith('Arrow')){
+ if(!twoPlayers()&&code.startsWith('Arrow')){
   const k={ArrowLeft:'a',ArrowRight:'d',ArrowDown:'s',ArrowUp:'w'}[code]
   if(k)pressSource(source,k)
  }
@@ -124,7 +124,7 @@ function pointerDown(e){
  if(menuIndex!==-1){activate(menuIndex);return}
  if(phase==='intro'){skipIntro();return}
  if(!touchOn())return
- if(!buttons.length)buttons=touchLayout()
+ if(!buttons.length)buttons=battlePad()
  for(const b of buttons){
   if(Math.hypot(x-b.x,y-b.y)>b.hit)continue
   if(b.k==='pad'&&stickId!==null)return
@@ -157,7 +157,7 @@ function pointerMove(e){
 }
 function hookInput(){
  window.addEventListener('resize',()=>{
-  if(view!=='select'&&view!=='home'&&view!=='courses')return
+  if(!responsiveMenu())return
   pickerSheet='';cursor=0;renderMenu();syncAccess()
  })
  window.addEventListener('keydown',keyboard)
@@ -180,7 +180,7 @@ function pollPads(){
   padTotal=pads.length;padHistory.clear();dirty=true
  }
  for(let j=0;j<Math.min(2,pads.length);j++){
-  const p=pads[j],side=mode==='local'?(pads.length===1?1:j):0
+  const p=pads[j],side=twoPlayers()?(pads.length===1?1:j):0
   const x=p.axes[0]||0,y=p.axes[1]||0
   const axis={12:y<-.57,13:y>.57,14:x<-.43,15:x>.43}
   for(let i=0;i<16;i++){
@@ -194,7 +194,7 @@ function pollPads(){
     const key={0:'Enter',1:'Escape',9:'Enter',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}[i]
     if(key)menuKey(key)
    }else if(i===9)pauseMatch()
-   else if(padKeys[i]&&(mode==='local'||!j))pressSource(src,padKeys[i],side)
+   else if(padKeys[i]&&(twoPlayers()||!j))pressSource(src,padKeys[i],side)
   }
  }
 }

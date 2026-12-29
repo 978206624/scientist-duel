@@ -2,13 +2,13 @@
 function directionOf(p){
  const k=p.keys,x=+!!k.d-!!k.a
  // A quick up tap may be released before this tick's second finger strikes.
- return p.y||p.v>0||k.w||p.jump?'上':k.s?'下':x?x*p.dir>0?'前':'后':''
+ return p.y||p.v>0||p.jump?'上':k.s?'下':x?x*p.dir>0?'前':'后':''
 }
 function clearInputs(){
  for(const p of fighters){
   p.inputs.length=0;p.keys={};p.jump=false;p.run=false;p.lastTap='';p.repeatKey=''
   p.parry=0;p.queuedRise=false
-  jumpMotion.clear(p)
+  jumpMotion.clear(p);duelRules.clear(p)
  }
 }
 function input(k,on,i=0){
@@ -28,6 +28,7 @@ function input(k,on,i=0){
    p.dust=clock;p.lastTap=''
   }else {p.lastTap=k;p.tapAt=clock}
  }
+ if(advanced()&&duelRules.button(p,k))return
  if(!'jknmiouhb'.includes(k))return
  const dir=isNormal(k)?directionOf(p):''
  p.history.push(dir+k.toUpperCase());p.history=p.history.slice(-7)
@@ -41,17 +42,19 @@ function enqueue(p){
  if(!prefs.lite){cuts.push(s);if(cuts.length===1)cue(s)}
  else resonance(p)
 }
-function attack(p,k,dir=''){
+function attack(p,k,dir='',style=''){
  const q=fighters[1-p.i],normal=isNormal(k),light=isLight(k),heavy=isHeavy(k),special=isSpecial(k)
- if(p.stun||p.roll||p.guardLag||p.recover||p.block&&p.keys.l||p.y&&'uhb'.includes(k))return false
+ if(p.stun||p.roll||p.guardLag||p.recover||p.block&&p.keys.l&&!style||p.y&&'uhb'.includes(k)&&style!=='air')return false
+ if(style==='air'&&(!p.leap||!p.y)||style==='command'&&p.leap)return false
  if((cost[k]||0)>p.mp)return false
- const cancel=p.atk>0
+ const cancel=p.atk>0,pro=advanced()
+ const follow=cancel&&pro&&!style&&duelRules.canLink(p,q,k,dir)
  if(cancel){
   if(!p.clean||p.second||p.chain<=0||!q.stun||p.afterHit<.048)return false
   const allowed=isLight(p.type)?light&&p.lights<3||heavy||special:
    isHeavy(p.type)?special||light&&q.bounce&&!q.juggled:
    p.type==='i'&&k==='o'
-  if(!allowed||q.juggled&&k!=='o')return false
+  if(style||(!allowed&&!follow)||q.juggled&&k!=='o')return false
  }
  if(k==='h'){
   if(p.rollCD||p.block)return false
@@ -72,11 +75,16 @@ function attack(p,k,dir=''){
   if(!normal)dir=''
   if(dir==='上'){
    if(!p.y&&p.v<=0&&!p.leap)jumpMotion.launch(p,true)
-   if(heavy&&p.y>70)jumpMotion.dive(p)
+   if(heavy&&!style&&p.y>70)jumpMotion.dive(p)
   }
   p.lights=light?(q.stun?q.taken+1:1):0
   p.block=false;p.warped=false;p.second=false;p.type=k;p.skill=techniques[p.id][dir+k]
   p.cast=null
+  if(pro){
+   if(normal&&!dir)p.band=Math.abs(p.x-q.x)<=168?'near':'far'
+   else delete p.band
+   duelRules.started(p,q,style,follow,cancel)
+  }
   if(special)startCast(p,q)
   readRhythm(p,k)
   p.total=p.atk=(p.cast?.time||p.skill?.time||duration[k])*(p.id===1&&normal&&p.ability?.8:1)
@@ -101,7 +109,7 @@ function useInputs(p){
  if(list.length){
   const next=list[0]
   if((cost[next.k]||0)>p.mp&&!p.atk){tell(p,'能量不足',.45);list.shift()}
-  else if(attack(p,next.k,next.dir))list.shift()
+  else if(attack(p,next.k,next.dir,next.style))list.shift()
  }else if(prefs.repeat&&p.repeatKey&&p.keys[p.repeatKey]&&clock>=p.repeatAt&&!p.atk){
   if(attack(p,p.repeatKey,directionOf(p)))p.repeatAt=clock+.43
  }
@@ -122,8 +130,33 @@ function prepare(p,dt){
   p.taken=0;p.down=p.juggled=p.thrown=false
  }
  if(p.clean)p.afterHit+=dt
+ if(advanced())duelRules.prepare(p,fighters[1-p.i])
  if(!p.atk&&!p.roll)p.dir=Math.sign(fighters[1-p.i].x-p.x)||p.dir
  if(p.guard<=0&&!p.stun)p.guard=65
+}
+function miss(p){
+ const predictable=isLight(p.type)&&(p.pattern>=3||p.routine)
+ p.recover=predictable?.29:isLight(p.type)?.105:.09
+ if(predictable)tell(p,'重复轻击挥空',.36)
+ stat[p.i].misses++
+}
+// Landing runs before both input consumption and collision. An airborne normal
+// can never start a new jump or hit a crouching target after the feet touch.
+function landStrike(p){
+ const airStrike=p.atk&&(isNormal(p.type)&&p.skill?.direction==='上'||p.style==='air')
+ const linked=airStrike&&p.hit&&p.clean
+ if(airStrike){
+  p.atk=0
+  if(!p.hit)miss(p)
+  if(p.style)delete p.style
+ }
+ for(let i=p.inputs.length-1;i>=0;i--){
+  const cmd=p.inputs[i]
+  if(cmd.style==='air'||cmd.style==='blast'&&cmd.dir==='上'){p.inputs.splice(i,1);continue}
+  if(cmd.dir!=='上')continue
+  if(linked)cmd.dir=p.keys.s?'下':''
+  else p.inputs.splice(i,1)
+ }
 }
 function motion(p,dt){
  const q=fighters[1-p.i],k=p.keys
@@ -139,15 +172,20 @@ function motion(p,dt){
  }
  if(air&&!p.y){
   p.land=.22;p.retreat=p.flight=0
+  landStrike(p)
   jumpMotion.land(p)
-  if(p.bounce){p.bounce=false;p.thrown=false;p.down=true;p.dust=clock;p.spin=0;p.hurtTime=p.stun=.36}
+  if(p.bounce&&advanced()&&duelRules.canTech(p))duelRules.recover(p)
+  else if(p.bounce){p.bounce=false;p.thrown=false;p.down=true;p.dust=clock;p.spin=0;p.hurtTime=p.stun=.36}
  }
  const ground=!p.stun&&!p.atk&&!p.y&&!p.roll&&!p.recover
  p.crouch=!!(k.s&&ground)
- p.block=!!(ground&&(k.l||k.s))
  let move=+!!k.d-!!k.a
- if(isCPU(p.i)){
-  if(p.action){attack(p,p.action,p.intent);p.action=''}
+ const pro=advanced()
+ p.block=!!(ground&&(pro?duelRules.guard(p,q,move):k.l||k.s))
+ if(pro&&p.escape&&duelRules.escape(p)){
+  p.action='';delete p.specialInput
+ }else if(isCPU(p.i)){
+  if(p.action){attack(p,p.action,p.intent,p.specialInput);p.action='';delete p.specialInput}
  }else useInputs(p)
  p.walk=!!(move&&!p.stun&&!p.atk&&!p.block&&!p.roll&&!p.guardLag&&!p.recover)
  const running=p.run
@@ -171,13 +209,7 @@ function motion(p,dt){
    }
   }
   if(!cuts.some(s=>s.p===p))p.atk=Math.max(0,p.atk-dt*(p.chill&&!p.linked?.83:1))
-  if(!p.atk&&!p.hit){
-   // Only an actual miss can add vulnerability. Clean strings keep their cancel timing.
-   const predictable=isLight(p.type)&&(p.pattern>=3||p.routine)
-   p.recover=predictable?.29:isLight(p.type)?.105:.09
-   if(predictable)tell(p,'重复轻击挥空',.36)
-   stat[p.i].misses++
-  }
+  if(!p.atk&&!p.hit)miss(p)
  }
  p.x=cap(p.x,90,1350)
  p.brace=cap((p.brace||0)+(p.block?12:-9)*dt,0,1)
@@ -185,7 +217,9 @@ function motion(p,dt){
 }
 function separate(){
  const [a,b]=fighters
- if(!(a.thrown||b.thrown||a.roll||b.roll)&&Math.abs(a.x-b.x)<123&&Math.abs(a.y-b.y)<110){
+ const collide=advanced()?overlap(contactModel.push(a),contactModel.push(b)):
+  Math.abs(a.x-b.x)<123&&Math.abs(a.y-b.y)<110
+ if(!(a.thrown||b.thrown||a.roll||b.roll)&&collide){
   const mid=cap((a.x+b.x)/2,152,1288),z=a.x===b.x?a.dir:a.x<b.x?1:-1
   a.x=mid-z*62;b.x=mid+z*62
  }
@@ -199,18 +233,26 @@ function separate(){
 // Read both hit candidates before resolving either one. No player-number priority.
 function candidate(p){
  const q=fighters[1-p.i],k=p.type,m=p.skill
- if(!p.atk||p.hit&&!p.second||q.down||q.wake||q.roll>.08)return
- const geometry=boxes(p,q)
+ if(!p.atk||p.hit&&!p.second||q.down||q.wake||q.roll>.08&&!(k==='u'&&advanced()))return
+ const pro=advanced(),geometry=contactModel.model(p,q)
  if(!geometry.open)return
  const d=(q.x-p.x)*p.dir,grab=k==='u',special=isSpecial(k),sup=k==='o',heavy=isHeavy(k),light=isLight(k)
- if(grab&&(q.roll||q.y||q.v>0||q.stun||q.throwLock)||q.juggled&&q.stun&&!sup)return
- if(q.stun&&light&&q.taken>=3)return
- if(d<0||!overlap(geometry.hit,geometry.body))return
+ if(grab){
+  const air=p.style==='air'
+  if(q.stun||q.throwLock||q.guardLag&&pro||!pro&&q.roll)return
+  if(air?(!q.leap||!p.leap||Math.abs(q.y-p.y)>84):q.y||q.v>0)return
+ }
+ if(q.juggled&&q.stun&&!sup||q.stun&&light&&q.taken>=3)return
+ if(d<0&&!geometry.cross||geometry.valid===false||!overlap(geometry.hit,geometry.body))return
+ if(pro&&!grab&&q.atk&&q.style==='reversal'&&1-q.atk/q.total<=contactAt(q))return
  const low=m?.direction==='下'&&m.foot,high=m?.direction==='上'
- const guard=!!(q.block&&!grab&&(!low||q.crouch)&&(!high||!q.crouch))
+ const side=Math.sign(q.x-p.x)||p.dir
+ const guard=!!(q.block&&(!pro||combatStyle!==2||isCPU(q.i)||(+!!q.keys.d-!!q.keys.a)===side)&&!grab&&(!low||q.crouch)&&(!high||!q.crouch))
  const perfect=guard&&q.parry>0&&!sup
  return {geometry,p,q,k,m,d,grab,special,sup,heavy,light,normal:heavy||light,guard,perfect,low,high,
-  armor:!grab&&armored(q),dir:p.dir,boost:p.boost>0,combo:p.count,second:p.second,
+  counter:pro&&!!q.atk&&!q.hit&&1-q.atk/q.total<contactAt(q),
+  anti:pro&&m?.direction==='下'&&k==='k'&&!!q.leap,cross:geometry.cross,
+  armor:!grab&&(armored(q)||pro&&!!q.atk&&q.coat===q.serial),dir:side,boost:p.boost>0,combo:p.count,second:p.second,
   blink:p.id===1&&k==='k'&&!m.direction}
 }
 function spark(e,msg,level){
@@ -234,6 +276,7 @@ function resolveHit(e,trade){
   p.clean=false;p.second=false
   def.blocks++;q.guardWait=1.15;q.lastGuard=clock
   if(perfect){
+   if(advanced()&&q.id===9)q.riposte=clock+1.5
    q.parry=0;def.parries++;meter(q,q.id===9?30:14);q.guard=Math.min(100,q.guard+23)
    if(hasTech(q,0))q.hp=Math.min(100,q.hp+5)
    if(q.id===9){const prev=p.hp;hurt(p,4,true);def.damage+=prev-p.hp}
@@ -253,6 +296,7 @@ function resolveHit(e,trade){
   return
  }
  if(!second)milestoneTest(p,q,e)
+ if(advanced()&&heavy&&p.id===4&&p.level)p.chargedLink=true
  const bonus=second?0:extraDamage(p,q,e)+onStrike(p,q,e)
  let damage=Math.max(1,Math.round(((m?.damage??arts[p.id][+sup].damage)+bonus)*(e.boost?1.3:1)*Math.max(.48,1-combo*.13)))
  if(blink&&!trade){
@@ -271,6 +315,7 @@ function resolveHit(e,trade){
  meter(q,second?0:modifier(4)?24:9)
  if(!special&&!second)meter(p,hasTech(p,7)?21:14)
  const absorbed=e.armor&&q.hp>0
+ if(advanced())duelRules.result(e,absorbed,trade)
  if(!absorbed){
   const pursuit=q.bounce&&q.y>0&&!special
   q.atk=q.roll=q.recover=q.guardLag=q.parry=0;q.clean=false;q.second=false
@@ -297,6 +342,8 @@ function resolveHit(e,trade){
    p.push=-dir*48
   }
   if(sup){flash=.145;shake=26}
+  if(p.style==='blast'||p.style==='reversal')q.flight=dir*350
+  if(e.dizzy)q.stun=Math.max(q.stun,.68)
   q.hurtTime=q.stun
   q.push=dir*(grab?-m.velocity*.38:heavy&&!p.second?80:special?125:q.taken>=3?70:m?.push??26)
   if(!trade){
@@ -317,11 +364,18 @@ function resolveHit(e,trade){
 function contacts(){
  let a=candidate(fighters[0]),b=candidate(fighters[1])
  const grab=a?.grab?a:b?.grab?b:null
- if(grab&&grab.q.type==='u'&&grab.q.atk>0&&!grab.q.hit&&
-     Math.abs(grab.q.total*(1-grab.q.skill.at)-grab.q.atk)<.085){
+ if(a?.grab&&b?.grab&&a.p.style&&b.p.style){
+  for(const p of fighters){p.atk=0;p.hit=true;p.push=-p.dir*105;p.recover=.21;duelRules.hint(p,'投技相抵')}
+  return
+ }
+ if(grab&&!grab.p.style&&!(grab.q.atk&&grab.q.style)&&((
+    grab.q.type==='u'&&grab.q.atk>0&&!grab.q.hit&&
+    Math.abs(grab.q.total*(1-grab.q.skill.at)-grab.q.atk)<.085)||
+    advanced()&&clock<=grab.q.breakUntil&&!grab.q.roll)){
   for(const p of fighters){p.atk=0;p.hit=true;p.push=-p.dir*105;p.recover=.21;tell(p,'拆投')}
   spark(grab,'拆投',1);return
  }
+ if(a?.grab&&b?.grab&&a.p.style!==b.p.style){if(b.p.style)a=null;else b=null}
  if(a&&b&&a.grab!==b.grab){if(a.grab)a=null;else b=null}
  const trade=!!(a&&b)
  if(a)resolveHit(a,trade)
@@ -355,6 +409,7 @@ function tick(dt){
  if(phase!=='fight'){
   if((delay-=dt)>0)return
   if(phase==='intro'){skipIntro();return}
+  if(teamMode()){squads.next();return}
   if(Math.max(...wins)>=2||round===3||['survival','trial','daily','lab','mirror'].includes(mode)){ended=true;finishMatch();return}
   round++;setupRound();roundReady();return
  }
@@ -363,7 +418,10 @@ function tick(dt){
  clock+=dt;elapsed+=dt
  if(mode!=='practice')time=Math.max(0,time-dt)
  fighters.forEach(p=>prepare(p,dt))
- if(isCPU(1))think(fighters[1],fighters[0])
+ if(isCPU(1)){
+  think(fighters[1],fighters[0])
+  if(advanced())duelRules.cpu(fighters[1],fighters[0])
+ }
  fieldStep(dt)
  for(const p of fighters)motion(p,dt)
  separate()

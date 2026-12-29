@@ -4,7 +4,7 @@ function homeMenu(){
  showcase()
  atom(90,56,26,gold)
  label('星 环 擂 台',131,66,26,white,'left')
- label('VOL.  02     /     2.5',333,64,17,dim,'left')
+ label('VOL.  02     /     2.6',333,64,17,dim,'left')
  textFit('S C I E N T I S T    D U E L',70,136,512,18,gold)
  c.save();c.translate(60,238);c.transform(1,0,-.09,1,0,0);c.shadowColor=ink;c.shadowBlur=17
  textFit('科学家对决',0,0,575,104,grad(0,-103,0,3,white,'#fff2c8','#f4af49'),'left','900')
@@ -19,6 +19,7 @@ function homeMenu(){
  list.forEach(([name,title],i)=>button(68+i%2*267,390+Math.floor(i/2)*78,254,65,title,()=>chooseMode(name)))
  button(68,625,254,60,'每日挑战',()=>openView('day'),false,23)
  button(335,625,254,60,'研究所',()=>{labTab=0;openView('hub')},false,23)
+ button(692,32,246,59,'3 对 3 团队战',()=>squads.open(),false,23)
  if(a)button(960,32,210,59,'新科研远征',()=>chooseMode('lab'),false,21)
  button(1190,32,186,59,'游戏设置',()=>settings('home'),false,21)
  label('01     N E W T O N',741,627,16,gold)

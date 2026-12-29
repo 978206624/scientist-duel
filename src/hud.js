@@ -77,27 +77,30 @@ function playerHUD(p){
   gauge(X,110,104,14,(p.mp-50*j)/50,grad(0,109,0,125,'#d5ffff',energy,'#00728e'))
   line(X,126,X+104,126,'#73e9f6aa',1)
  }
- for(let j=0;j<2;j++)oval(469+28*j,32,9,9,j<wins[i]?col:ink,col,2.5)
+ for(let j=0;j<(teamMode()?3:2);j++)oval(455+28*j,32,9,9,j<wins[i]?col:ink,col,2.5)
  c.restore()
  textFit(names[i],x,42,177,34,white,a)
- const tag=i?mode==='local'?'2P':boss?'BOSS':'CPU':'1P',tagX=mirror(354)
+ const tag=i?twoPlayers()?'2P':boss?'BOSS':'CPU':'1P',tagX=mirror(354)
  tile(tagX-34,16,68,28,col)
  slant(tag,tagX,38,59,20,ink,'center')
  slant(p.hp,mirror(615),43,89,31,white,i?'left':'right')
  textFit(traitText(p),mirror(481),127,145,20,col,a)
  textFit(p.mp+'%',mirror(294),148,140,19,p.mp>=100?gold:ice,'center')
- const s=p.noticeTime?p.notice:p.barrier?'护盾  '+p.barrier:p.chill?'迟滞  '+p.chill.toFixed(1)+'s':p.codeTime?'复写就绪':p.boost?'爆气  '+p.boost.toFixed(1)+'s':p.caption?(p.skill?.name||(p.type==='o'?supers[p.id]:p.type==='i'?skills[p.id]:'')):''
+ if(advanced()&&p.daze){
+  for(let n=0;n<3;n++)oval(mirror(147+n*21),143,7,7,n<p.daze?gold:edge)
+ }
+ const s=clock<p.readoutUntil?p.readout:p.noticeTime?p.notice:p.barrier?'护盾  '+p.barrier:p.chill?'迟滞  '+p.chill.toFixed(1)+'s':p.codeTime?'复写就绪':p.boost?'爆气  '+p.boost.toFixed(1)+'s':p.caption?(p.skill?.name||(p.type==='o'?supers[p.id]:p.type==='i'?skills[p.id]:'')):''
  if(s){
   const X=i?1126:57;tile(X,153,258,43,'#081226d9',col,1)
   textFit(s,X+129,183,231,22,p.noticeTime?gold:white,'center')
  }
  if(p.count>1){
   const X=i?1282:147
-  c.save();c.shadowColor='#1a0514';c.shadowBlur=8
+  c.save();if(advanced()&&touchOn()&&(!!i!==prefs.leftHand))c.translate(0,120);c.shadowColor='#1a0514';c.shadowBlur=8
   slant(String(p.count),X+7,274,151,91,metal(-85,90,i?1:2),'right',.25)
   slant('连击',X+14,269,110,39,col)
-  c.restore()
   if(mode==='practice')label(p.comboDamage+' 伤害',X,307,21,white)
+  c.restore()
  }
 }
 function fieldButton(x,y,w,h,name,fn){
@@ -106,7 +109,7 @@ function fieldButton(x,y,w,h,name,fn){
  textFit(name,x+w/2,y+h*.5+8,w-14,22,white,'center')
 }
 function virtualPad(cue){
- buttons=touchLayout()
+ buttons=battlePad()
  const p=fighters[0]
  const alpha=[.97,.86,.68][prefs.opacity]
  for(const {k,x,y,r} of buttons){
@@ -135,7 +138,8 @@ function virtualPad(cue){
   }else{
    if(!costMet&&!focus)c.globalAlpha*=.66
    emblem(k,x,y-r*.23,r*.47,held?white:col)
-   textFit(keyNames[actions.indexOf(k)],x,y+r*.57,r*1.52,r*.415,skill?col:white,'center')
+   const caption=advanced()&&p.guardLag&&p.mp>=50?(k==='h'?'防闪':k==='k'?'防反':''):''
+   textFit(caption||keyNames[actions.indexOf(k)],x,y+r*.57,r*1.52,r*.415,skill?col:white,'center')
   }
   c.restore()
  }
@@ -178,17 +182,19 @@ function combatHUD(){
   tile(424,163,592,57,'#071127ef',gold,2)
   textFit(hint.msg,720,201,558,28,gold,'center')
  }
- if(touchOn())virtualPad(hint?.key)
+ if(touchOn()){virtualPad(hint?.key);if(advanced()&&phase==='fight')proButtons()}
  const x=touchOn()?(prefs.leftHand?922:518):720,w=touchOn()?362:1080
  let heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:venues[stageNo]
  let help=touchOn()?'轻拳 → 重拳 → 必杀':'轻拳 '+keyName('j')+'  →  重拳 '+keyName('k')+'  →  必杀 '+keyName('i')+'   /   格挡 '+keyName('l')+'   ·   投技 '+keyName('u')
  if(mode==='practice')help=fighters[0].history.map(s=>{
+  if(s[0]==='@')return s.slice(1)
   const k=s.at(-1).toLowerCase()
   return s.slice(0,-1)+(touchOn()?keyNames[actions.indexOf(k)]:keyName(k))
  }).join('  ›  ')||'移动靠近对手'
  if(mode==='trial'||mode==='daily')help=trials[trial][1]
  if(mode==='lab')help=activeRun.tech.map(i=>experiments[i][0]).join('  ·  ')||'击败对手，选择首项强化'
  if(mode==='arcade')help=stageTip(activeRun.index)
+ if(teamMode()){heading='第 '+round+' 场   /   '+wins.join('  -  ');help=squads.reserves(0)+'   |   '+squads.reserves(1)}
  if(mode==='local')help=touchOn()?'2P 使用键盘或手柄':'2P    '+actions.map(k=>keyName(k,1)).join('  ')
  if(drill&&mode==='practice')help=exerciseHint()
  if(mode==='practice'&&!currentCourse()){

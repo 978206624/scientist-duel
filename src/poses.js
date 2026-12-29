@@ -121,7 +121,7 @@ function sheet(id,key){
 function sequence(p,m,key){
  const direction=p.skill?.direction
  if(direction==='下'&&p.skill.foot)return m.sweep
- if(direction==='前'&&key==='k')return m.front
+ if((direction==='前'||p.band==='far')&&key==='k')return m.front
  if(key==='j'&&p.lights===2)return m.jab
  return m[key]
 }
@@ -187,6 +187,8 @@ function strikePose(p,v,m){
   v.pitch-=sin(pi*cap(tail*1.45,0,1))*.16
  }
  if(power)v.pitch+=sin(pi*min(1,pre))*(key==='o'?-.1:-.035)
+ if(p.band==='far'){v.dx+=11*drive;v.pitch+=.041*drive}
+ if(p.style==='blast'||p.style==='reversal'){v.trail=.61*drive;v.pitch+=.062*drive}
  v.strike={drive,pre,tail,at,heavy,kick,sweep,throwing,power,r}
 }
 // Model the existing hit stop with a compact contact pose, then use the actual

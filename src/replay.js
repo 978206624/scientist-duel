@@ -88,12 +88,15 @@ function trainingKey(code){
 function boxOverlay(){
  if(!inspectBoxes||mode!=='practice'||lessonDone)return
  for(const p of fighters){
-  const q=fighters[1-p.i],g=boxes(p,q)
+  const q=fighters[1-p.i],g=contactModel.model(p,q)
   const frame=(b,C)=>{
    rect(b.x,b.y,b.w,b.h,C+'26');c.strokeStyle=C;c.lineWidth=2;c.strokeRect(b.x,b.y,b.w,b.h)
   }
-  frame(g.body,'#58ffbd')
-  if(p.atk&&!p.hit||p.second&&p.atk)frame(g.hit,g.open?'#ff655e':'#ffd05d')
+  if(g.bodies){
+   frame(contactModel.push(q),'#9fa5ff')
+   for(const b of g.bodies)frame(b,b.part==='head'?'#48f7ed':b.part==='legs'?'#a7ef68':'#58ffbd')
+  }else frame(g.body,'#58ffbd')
+  if(p.atk&&!p.hit||p.second&&p.atk)frame(g.hit,p.type==='u'?'#ff79db':g.open?'#ff655e':'#ffd05d')
  }
 }
 function trainingPanel(){
@@ -102,10 +105,10 @@ function trainingPanel(){
  fieldButton(733,235,138,49,'单步 F4',()=>trainingKey('F4'))
  fieldButton(885,235,142,49,'重置',restartTraining)
  if(!inspectBoxes)return
- const p=fighters[0],g=boxes(p,fighters[1])
+ const p=fighters[0],g=contactModel.model(p,fighters[1])
  const steps=v=>Math.max(0,Math.ceil(v*120-1e-6))
- const phaseName=p.stun?'受击':p.recover?'硬直':!p.atk?'待机':p.hit&&!p.second?'已命中':g.open?'有效':g.t<g.at?'起手':'收招'
- const info=p.atk?'起手 '+steps(g.at*p.total)+'   /   有效窗 '+steps(activeSpan(p)*p.total)+'   /   剩余 '+steps(p.atk):'绿框受击   ·   黄框预览   ·   红框有效'
+ const phaseName=p.dizzyLock?'眩晕':p.stun?'受击':p.recover?'硬直':!p.atk?'待机':p.hit&&!p.second?'已命中':g.open?'有效':g.t<g.at?'起手':'收招'
+ const info=p.atk?(p.band==='near'?'近身  ':p.band==='far'?'远身  ':'')+'起手 '+steps(g.at*p.total)+'   /   有效窗 '+steps(activeSpan(p)*p.total)+'   /   剩余 '+steps(p.atk):'绿框受击   ·   黄框预览   ·   红框有效'
  tile(357,292,728,42,'#040a18d9',edge)
  textFit('1P  '+phaseName+'      '+info+'     ·    120 步/秒',721,321,697,20,white,'center')
 }

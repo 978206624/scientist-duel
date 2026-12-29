@@ -4,8 +4,8 @@ const courses=[...lessons,'低扫蹲防','躲避投技','距离判断']
 const instructions=[...drills,'低扫来时向下推住摇杆或按蹲防','看到投技预警，翻滚或跳起躲开','向对手靠近，松开方向后用轻拳命中']
 let drill=0,exercise=null
 function diagnosis([me,op]){
- if(me.low>=2)return {id:4,tip:'中了 '+me.low+' 次低扫。对手起腿时按住下方向蹲防。'}
- if(op.throws>=2)return {id:5,tip:'被投中 '+op.throws+' 次。近身时用翻滚或跳跃避开投技。'}
+ if(me.low>=2)return {id:4,tip:'中了 '+me.low+' 次低扫。'+(advanced()&&combatStyle===2?'对手起腿时按住斜后下防御。':'对手起腿时按住下方向蹲防。')}
+ if(op.throws>=2)return {id:5,tip:'被投中 '+op.throws+' 次。'+(advanced()?'近身时起跳避开投技。普通投还可以按投技拆解。':'近身时用翻滚或跳跃避开投技。')}
  if(me.misses>=4)return {id:6,tip:'挥空 '+me.misses+' 次。先进入轻拳距离，再出招。'}
  if(op.blocks>=3)return {id:2,tip:'对手挡住了 '+op.blocks+' 次攻击。靠近后用投技破防。'}
  if(me.max<3)return {id:3,tip:'连击不足三段。试试轻拳命中后接重拳，再接必杀。'}
@@ -81,22 +81,27 @@ function liveHint(){
  if(mode!=='vs'||phase!=='fight'||prefs.tips===2||prefs.tips===0&&book.played>0)return
  const [p,q]=fighters,d=Math.abs(q.x-p.x)
  const hint=(key,msg)=>({key,msg:touchOn()?msg:msg+'   [ '+keyName(key)+' ]'})
- if(p.down)return hint('h','倒地时按翻滚受身')
+ if(p.down)return hint('h','倒地按翻滚，起身时闪避')
+ if(advanced()){
+  if(p.guardLag&&p.mp>=50)return hint('h','挡住了，按翻滚防闪，消耗 50 能量')
+  if(p.bounce&&p.v<0&&!p.thrown&&!p.hardFall)return hint('h','落地前按翻滚受身')
+ }
  if(p.stun)return
  if(q.atk&&!q.hit&&d<(q.skill?.range||q.cast?.range||0)+60){
-  if(q.type==='u')return hint('h','对手要投，翻滚避开')
+  if(q.type==='u')return advanced()?hint('w','对手要投，起跳躲开'):hint('h','对手要投，翻滚避开')
+  if(advanced()&&combatStyle===2)return hint(p.x<q.x?'a':'d',q.skill?.foot&&q.skill.direction==='下'?'斜后下防低扫':'向后防御')
   if(q.skill?.foot&&q.skill.direction==='下')return hint('s','低扫！向下蹲防')
   return hint('l','对手出招，按住格挡')
  }
  if(p.clean&&p.chain>0&&q.stun){
-  if(isLight(p.type))return hint('k','命中！接重拳')
+  if(isLight(p.type))return touchOn()&&prefs.assist&&footPad?hint('m','命中！接重脚'):hint('k','命中！接重拳')
   if(isHeavy(p.type)&&p.mp>=50)return hint('i','接必杀，完成连段')
-  if(p.type==='i'&&p.mp>=100&&(!touchOn()||!prefs.assist||compactKey(pick)==='o'))return hint('o','能量充足，接超杀')
+  if(p.type==='i'&&p.mp>=100&&(!touchOn()||!prefs.assist||compactKey(pick)==='o'||advanced()&&footPad))return hint('o','能量充足，接超杀')
  }
  if(p.atk||p.recover||p.roll||p.y)return
  if(q.block&&d<techniques[pick].u.range)return hint('u','对手在防守，使用投技')
  if(d>techniques[pick].j.range)return hint(q.x>p.x?'d':'a',q.x>p.x?'向右靠近对手':'向左靠近对手')
- return hint('j','进入距离，轻拳起手')
+ return touchOn()&&prefs.assist&&footPad?hint('n','进入距离，轻脚起手'):hint('j','进入距离，轻拳起手')
 }
 function courseMenu(){
  header('专项训练','F O C U S    /    T R A I N I N G')

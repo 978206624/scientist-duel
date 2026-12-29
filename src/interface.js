@@ -1,7 +1,8 @@
 // UI surfaces are independent of the stage. A change of orientation never restarts a match.
 let upright=false,pickerSheet=''
+function responsiveMenu(){return ['select','home','courses','squads','rulebook'].includes(view)}
 function sizeScreen(){
- const vertical=['select','home','courses'].includes(view)&&window.innerHeight>window.innerWidth
+ const vertical=responsiveMenu()&&window.innerHeight>window.innerWidth
  const main=document.querySelector('main')
  if(vertical!==upright){main.classList.toggle('upright',vertical);upright=vertical}
  if(vertical){

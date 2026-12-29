@@ -35,7 +35,7 @@ let seed=1
 function rng(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const isLight=k=>k==='j'||k==='n', isHeavy=k=>k==='k'||k==='m'
 const isNormal=k=>isLight(k)||isHeavy(k), isSpecial=k=>k==='o'||k==='i'
-const isCPU=i=>i===1&&mode!=='local'
+const isCPU=i=>i===1&&!twoPlayers()
 let view='load',mode='vs',pick=0,cpu=1,stageNo=1,difficulty=difficulties[1],trial=0,lesson=0,dummy=0
 let round=1,wins=[0,0],winner=-1,phase='intro',time=99,delay=0,clock=0,ended=false,paused=false
 let fighters=[],fx=[],cuts=[],freeze=0,shake=0,slow=0,flash=0,zoom=0,focus=720,beat=0,audioCtx

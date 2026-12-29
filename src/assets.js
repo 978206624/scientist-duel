@@ -62,8 +62,8 @@ async function loadRoster(){
  catch{rosterReady=false;feedDemo.fail();openView('failure');return}
  rosterReady=true;feedDemo.open()
 }
-async function loadPair(a,b,demo=false){
- const ids=[...new Set([a,b])]
+async function loadPair(a,b,demo=false,team=[]){
+ const ids=[...new Set([a,b,...team])]
  const tasks=[]
  if(!demo){
   tasks.push(loadPlate('orrery'))

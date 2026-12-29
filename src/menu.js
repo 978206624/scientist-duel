@@ -167,6 +167,7 @@ function selectMenu(){
  const actionName=mode==='practice'?'进入训练':'开始对战'
  button(526,368,388,86,actionName,readyFight,true,33)
  header(modeTitles[mode],'F I G H T E R    S E L E C T')
+ if(['vs','local','practice'].includes(mode))ruleButton(814,499,290,54,20)
  if(mode!=='practice')drawVS(706,69,.66)
  portraitCard(70,160,pick,0);portraitCard(946,160,cpu,1)
  if(mode!=='local'){
@@ -235,7 +236,7 @@ function records(){
 function guide(from){previous=from;subpage=0;openView('guide')}
 function manual(){
  header('操作指南','C O N T R O L S    /    M O V E S')
- ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析','四种跳跃'].forEach((n,i)=>button(70+i*218,157,205,62,n,()=>{subpage=i;dirty=true},subpage===i))
+ ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析','四种跳跃','进阶攻防'].forEach((n,i)=>button(70+i*187,157,176,62,n,()=>{if(i===6){openRules('guide');return}subpage=i;dirty=true},subpage===i))
  if(subpage===0){
   const desc=['向左移动','向右移动','轻点小跳，按住普通跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','消耗 50 能量','消耗 100 能量，起手霸体']
   actions.forEach((k,i)=>{
@@ -252,7 +253,7 @@ function manual(){
    ['上下段','站立格挡防普通与空中打击。按下蹲防防普通与低扫。投技破两种防御。'],
    ['精准格挡','命中前短按格挡会打断对方。超杀和投技不能精准格挡。'],
    ['防御槽','生命条下白色细条代表防御。持续格挡将耗尽它，被破防后会短暂失去行动。'],
-   ['起身与拆投','倒地时按翻滚，起身可避开追击。双方投技在相近时刻命中会相互拆解。'],
+   ['起身与拆投','倒地时按翻滚，起身可避开追击。双方普通投在相近时刻命中会相互拆解。'],
    ['预输入','最多暂存 3 个招式。暂停会清空输入。练习时观察底部按键历史和连击数。']
   ]
   guideRows(rows)
@@ -366,7 +367,7 @@ function pauseMenu(){
  })
  button(74,345,438,68,'查看出招表',()=>guide('pause'))
  button(74,429,438,68,'游戏设置',()=>settings('pause'))
- button(74,513,438,68,'重新选人',()=>chooseMode(mode))
+ button(74,513,438,68,teamMode()?'重新编队':'重新选人',()=>teamMode()?squads.open(true):chooseMode(mode))
  button(74,597,438,68,'回到主菜单',home)
  const x=604
  label(names[0]+'     /     '+names[1],x,204,36,white,'left')
@@ -381,9 +382,9 @@ function pauseMenu(){
   label('当前比分    '+wins.join('  —  '),x,274,27,gold,'left')
   paragraph(profiles[pick][2],x,356,736,25,white)
   label('轻拳 → 重拳 → 必杀 → 超杀',x,464,29,ice,'left')
-  paragraph('低扫用蹲防，跳攻用站防。对手一直格挡时，靠近使用投技。',x,527,690,22)
-  if(touchSeen&&mode!=='local')button(602,696,698,72,prefs.assist?'切换至全键布局':'切换至精简布局',()=>setPref('assist'),false,25)
-  if(mode==='local')textFit('2P    '+actions.map(k=>keyName(k,1)).join('  '),x,648,736,19,gold)
+  paragraph(advanced()&&combatStyle===2?'向后防跳攻，斜后下防低扫。对手越过你时及时换向。':'低扫用蹲防，跳攻用站防。对手一直格挡时，靠近使用投技。',x,527,690,22)
+  if(touchSeen&&!twoPlayers())button(602,696,698,72,prefs.assist?'切换至全键布局':'切换至精简布局',()=>setPref('assist'),false,25)
+  if(twoPlayers())textFit('2P    '+actions.map(k=>keyName(k,1)).join('  '),x,648,736,19,gold)
   else if(activeRun)label('进度已保留到本场开局。',x,648,23,gold,'left')
  }
 }
@@ -423,6 +424,7 @@ function resultPortrait(s,t){
  }
 }
 function resultMenu(){
+ if(teamMode()){squads.result();return}
  const s=summary,local=mode==='local'
  const title=local?(s.result===0?'平局':names[s.victory?0:1]+' 获胜'):s.complete?(mode==='lab'?'远征完成':'星环冠军'):s.victory?'胜利':s.result===0?'平局':'挑战失败'
  const t=prefs.lite||!prefs.shake||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:1-Math.pow(1-cap((performance.now()-resultStart)/520,0,1),3)
@@ -485,7 +487,7 @@ function messageMenu(){
 }
 function renderMenu(){
  sizeScreen();targets=[];c.save();stars()
- const render={layout:layoutMenu,courses:courseMenu,restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
+ const render={rulebook:ruleMenu,squads:squads.menu,layout:layoutMenu,courses:courseMenu,restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
  if(upright)verticalMenu()
  else render()
  c.restore();dirty=false
@@ -497,6 +499,7 @@ function goBack(){
  if(view==='fight'){pauseMatch();return}
  if(view==='pause'){resumeMatch();return}
  if(view==='layout'){closeLayout(false);return}
+ if(view==='rulebook'){openView(ruleReturn);return}
  if(view==='courses'){openView(paused?'pause':'select');return}
  if(view==='guide'){openView(previous);return}
  if(view==='settings'){openView(settingsFrom);return}

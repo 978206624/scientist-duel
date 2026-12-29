@@ -417,6 +417,7 @@ if(!prefs.lite)for(let p of casting)burst(p)
 for(let p of casting) if(p.type==='o')glow(p.x,406,310,colors[p.i]+'80')
 const order=fighters[0].atk?[fighters[1],fighters[0]]:fighters
 for(let p of order){
+ if(!demo)showMechanics(p,fighters[1-p.i])
  if(p.boost){glow(p.x,480-p.y,218,'#ff6b24bb');for(let j=0;j<5;j++)oval(p.x,623-(clock*240+j*59)%295-p.y,115,17,null,'#ffdd7588',3)}
  if(clock-p.wall<.32){
   const u=(clock-p.wall)/.32
@@ -442,7 +443,7 @@ if(pick===cpu&&phase==='fight'){
  for(const p of fighters){
   const y=Math.max(175,258-p.y)
   tile(p.x-37,y,74,33,ink,colors[p.i],2)
-  label(p.i?mode==='local'?'2P':'CPU':'1P',p.x,y+24,20,colors[p.i])
+  label(p.i?twoPlayers()?'2P':'CPU':'1P',p.x,y+24,20,colors[p.i])
  }
 }
 if(!prefs.lite)for(let p of casting){
