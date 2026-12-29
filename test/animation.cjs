@@ -72,7 +72,7 @@ require('./harness.cjs')(async()=>{
     if(guard==='normal')b.parry=0
     input('j',true)
     for(let n=0;n<55&&!fx.length;n++)tick(dt)
-    assert.ok(fx[0].guard);assert.equal(fx[0].perfect,guard==='perfect'&&techniques[id].j.at*techniques[id].j.time<.125)
+    assert.ok(fx[0].guard);assert.equal(fx[0].perfect,guard==='perfect'&&frameRules.plan(id,'j').start<15)
     draw()
    }
    for(const attackKey of ['k','o']){

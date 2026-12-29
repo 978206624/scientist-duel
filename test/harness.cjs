@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path')
 const dir=path.resolve(__dirname,'..')
-const html=fs.readFileSync(path.join(dir,process.argv.includes('--packed')?'dist/scientist-duel-v2.6.html':'index.html'),'utf8')
+const html=fs.readFileSync(path.join(dir,process.argv.includes('--packed')?'dist/scientist-duel-v2.7.html':'index.html'),'utf8')
 const code=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(([,s,src])=>s?fs.readFileSync(path.join(dir,s),'utf8'):src).join('\n;\n')
 const render=process.argv.includes('--render')
 const noOp=()=>{}

@@ -130,7 +130,7 @@ function strikePose(p,v,m){
  const power=isSpecial(key),heavy=isHeavy(key)||power,throwing=key==='u'
  const dash=dir==='前',sweep=kick&&dir==='下',air=dir==='上'
  const r=cap(1-p.atk/p.total,0,1)
- let at=p.skill?.at??p.cast?.at??contactAt(p)
+ let at=p.frames?.at??p.skill?.at??p.cast?.at??contactAt(p)
  const combo=p.linked&&p.chainKeys,frames=sequence(p,m,key)
  const double=p.id===1&&key==='k'&&!dir
  const second=double&&r>=.48&&(p.second||p.clean)

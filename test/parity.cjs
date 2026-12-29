@@ -62,6 +62,6 @@ require('./harness.cjs')(async()=>{
  const assert=require('node:assert/strict')
  assert.equal(frames,75600)
  assert.equal(actual,legacy?'2a87dfe3c2d0716c2972bc0f5672336fe7018f595df924a8b830a6a7101da092'
-  :classic?'75b8f1493898c1374e6cc8eaa3524794e101d1beabc61fe3166ba695f71c7226':!before?'b1ea1f57369b95c8ddbd376e0e9995768dfb77a29ae530a0acb66b5fda523b5e':'bae4ebd9f7da2080f59680decf2d24e8d858299debc612cc939dc79e0f8cd26b')
- console.log('OK · 90 ordered pairs, '+frames+' fixed-step states match '+(legacy?'V2.4 with legacy jumps':before?'V2.5':classic?'V2.6 classic':'V2.6 advanced'))
+  :classic?'75b8f1493898c1374e6cc8eaa3524794e101d1beabc61fe3166ba695f71c7226':!before?'bc80e3a867206e996c4403f4a29c52f5a42e7e2dc0827284a950436686987c52':'bae4ebd9f7da2080f59680decf2d24e8d858299debc612cc939dc79e0f8cd26b')
+ console.log('OK · 90 ordered pairs, '+frames+' fixed-step states match '+(legacy?'V2.4 with legacy jumps':before?'V2.5':classic?'V2.6 classic':'V2.7 advanced'))
 }).catch(e=>{console.error(e.stack.slice(0,460));process.exitCode=1})

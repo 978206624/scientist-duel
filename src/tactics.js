@@ -9,7 +9,7 @@ function ruleMenu(){
  const v=upright,W=v?900:1440,H=v?canvas.height:810,x=v?30:70,w=W-2*x
  const readonly=ruleReturn==='guide'
  if(v)portraitTitle('对战规则')
- else header('对战规则','V 2 . 6    /    C O M B A T')
+ else header('对战规则','V 2 . 7    /    C O M B A T')
  const y=v?149:157
  if(!readonly){
   const width=(w-24)/3
@@ -22,8 +22,9 @@ function ruleMenu(){
  const note=['沿用旧版攻防规则和格挡键。也包含落地判定修复。','格挡挡住正反两侧，蹲防挡低扫。适合触屏。','向后防上段，斜后下防低扫。对手越身时及时换向。'][combatStyle]
  textFit(note,x,y+(v?159:105),w,v?30:23,gold)
  const tabY=y+(v?211:137)
- ;['进阶攻防','十人追击'].forEach((title,i)=>button(x+i*(w/2+6),tabY,w/2-6,v?85:53,title,()=>{rulePage=i;dirty=true},i===rulePage,v?35:23))
+ ;['进阶攻防','十人追击','帧数攻防'].forEach((title,i)=>button(x+i*(w+12)/3,tabY,(w-24)/3,v?85:53,title,()=>{rulePage=i;dirty=true},i===rulePage,v?35:23))
  const start=tabY+(v?123:72)
+ if(rulePage===2){frameGuide(x,start,w,H,v);return}
  if(!rulePage){
   const lines=[
    ['拉开距离','远近身自动切换。近拳贴身打，远拳伸到前方。'],
@@ -112,4 +113,39 @@ function showMechanics(p,q){
    oval(p.x+p.dir*126*r,485-p.y,41*r,113*r,null,col,5,-p.dir*.25);c.restore()
   }
  }
+}
+
+let frameKey=0,frameForm=0
+function frameGuide(x,y,w,H,v){
+ const titles=['轻拳','轻脚','重拳','重脚'],stances=['近身','远身','前','后','下']
+ const columns=v?1:2,gap=v?0:24,half=(w-gap)/columns
+ const choices=(list,X,Y,selected,set)=>{
+  const width=(half+9)/list.length
+  list.forEach((title,i)=>button(X+i*width,Y,width-9,v?84:53,title,()=>{set(i);dirty=true},i===selected,v?30:22))
+ }
+ choices(titles,x,y,frameKey,i=>frameKey=i)
+ choices(stances,x+(v?0:half+gap),y+(v?98:0),frameForm,i=>frameForm=i)
+ const top=y+(v?205:68),bottom=H-(v?214:98),lineH=(bottom-top)/(v?11:6)
+ const widths=[.05,.41,.56,.71,.89]
+ const cell=(value,X,Y,i,col,size)=>{
+  textFit(String(value),X+half*widths[i],Y,i?half*.14:half*.29,size,col,i?'center':'left')
+ }
+ for(let side=0;side<columns;side++){
+  const X=x+side*(half+gap)
+  ;['角色','起手','有效','收招','防差'].forEach((title,i)=>cell(title,X,top+lineH*.66,i,dim,v?28:21))
+ }
+ const form=['near','far','前','后','下'][frameForm],key='jnkm'[frameKey]
+ roster.forEach((name,id)=>{
+  const X=x+(!v&&id>=5?half+gap:0),Y=top+(1+id%(v?10:5))*lineH
+  const f=frameRules.plan(id,key,form),tint=f.adv>0?'#6ff1c4':f.adv<0?'#ffbe80':white
+  tile(X,Y,half,lineH-4,id===pick?'#30314c':'#101d35',id===pick?gold:edge)
+  const d=Math.min(lineH-6,half*.1)
+  c.drawImage(menuPortrait(id),X+5,Y+1,d,d)
+  textFit(name,X+d+13,Y+lineH*.64,half*.31-12,v?30:22,id===pick?gold:white)
+  ;[f.start,f.active,f.end,(f.adv>0?'+':'')+f.adv].forEach((n,i)=>cell(n,X,Y+lineH*.65,i+1,i===3?tint:white,v?34:24))
+ })
+ const a='进阶规则  ·  每秒 120 步。防差为正，你先动。为负，对手先动。'
+ const b='连防轻击会让出先手。训练按 F2 看本次防差，F6 切换木桩。'
+ textFit(a,720*(v?.625:1),H-(v?138:57),w,v?29:22,ice,'center')
+ textFit(b,720*(v?.625:1),H-(v?76:24),w,v?28:20,dim,'center')
 }

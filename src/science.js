@@ -30,9 +30,9 @@ const experiments=[
  ['热力循环','每次普通格挡额外增加 9 点能量。','能']
 ]
 const hasTech=(p,id)=>!p.i&&mode==='lab'&&!!activeRun?.tech?.includes(id)
-const contactAt=p=>p.second?.61:p.cast?.at??p.skill?.at??.4
+const contactAt=p=>p.second?.61:p.frames?.at??p.cast?.at??p.skill?.at??.4
 const strikeRange=p=>p.cast?.range??p.skill?.range??0
-const activeSpan=p=>p.cast?.window??(p.type==='u'?.11:isLight(p.type)?.135:.155)
+const activeSpan=p=>p.frames?.window??p.cast?.window??(p.type==='u'?.11:isLight(p.type)?.135:.155)
 function startCast(p,q){
  const big=p.type==='o'
  p.cast=arts[p.id][+big]

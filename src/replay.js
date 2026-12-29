@@ -79,6 +79,7 @@ function replayFrame(wall){
 }
 function trainingKey(code){
  if(mode!=='practice'||lessonDone)return false
+ if(code==='F6'&&advanced()){dummy=(dummy+1)%dummies.length;restartTraining();return true}
  if(code==='F2')inspectBoxes=!inspectBoxes
  else if(code==='F3')stepHold=!stepHold
  else if(code==='F4'){stepHold=true;practiceStep(1/120);if(lessonDone)stepHold=false}
@@ -107,7 +108,19 @@ function trainingPanel(){
  if(!inspectBoxes)return
  const p=fighters[0],g=contactModel.model(p,fighters[1])
  const steps=v=>Math.max(0,Math.ceil(v*120-1e-6))
- const phaseName=p.dizzyLock?'眩晕':p.stun?'受击':p.recover?'硬直':!p.atk?'待机':p.hit&&!p.second?'已命中':g.open?'有效':g.t<g.at?'起手':'收招'
+ const phaseName=p.dizzyLock?'眩晕':p.stun?'受击':p.guardLag?'格挡中':p.recover?'硬直':!p.atk?'待机':p.hit&&!p.second?'已命中':g.open?'有效':g.t<g.at?'起手':'收招'
+ if(advanced()&&p.frames){
+  const f=p.frames,r=p.blockReport
+  const signed=value=>(value>0?'+':'')+value
+  const seen=r&&r.serial===p.serial
+  const form=p.skill.direction||(p.band==='near'?'近':'远')
+  const info='起 '+f.start+'   有效 '+f.active+'   收 '+f.end
+  tile(369,292,702,43,'#040a18e8',edge)
+  textFit(form+' · '+phaseName,390,321,135,22,ice)
+  textFit(info,689,321,296,23,white,'center')
+  textFit((seen?'本次防差 ':'基准防差 ')+signed(seen?r.edge:f.adv),1046,321,185,22,seen?gold:dim,'right')
+  return
+ }
  const info=p.atk?(p.band==='near'?'近身  ':p.band==='far'?'远身  ':'')+'起手 '+steps(g.at*p.total)+'   /   有效窗 '+steps(activeSpan(p)*p.total)+'   /   剩余 '+steps(p.atk):'绿框受击   ·   黄框预览   ·   红框有效'
  tile(357,292,728,42,'#040a18d9',edge)
  textFit('1P  '+phaseName+'      '+info+'     ·    120 步/秒',721,321,697,20,white,'center')

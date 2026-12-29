@@ -35,7 +35,9 @@ require('./harness.cjs')(async()=>{
   }
   flip();flip()
   openRules('squads');checkTargets();rulePage=1;checkTargets();flip();flip()
-  assert.equal(rulePage,1);goBack()
+  assert.equal(rulePage,1);choose('帧数攻防');choose('重脚');choose('下')
+  assert.equal(rulePage,2);checkTargets();flip();checkTargets();flip()
+  assert.equal(frameKey,3);assert.equal(frameForm,4);goBack()
   assert.equal(view,'squads')
   choose('随机编队');unique()
   const ids=squads.roster()

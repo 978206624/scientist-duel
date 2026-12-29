@@ -165,7 +165,14 @@ function combatHUD(){
   tile(370,164,700,66,'#091122dc',edge)
   const id=currentCourse(),keys=['','lj','u','jki','s','h','j'][id]
   const sequence=touchOn()?'':'    /    '+[...keys].map(k=>keyName(k)).join(' → ')
-  textFit(id?instructions[id]+sequence:dummies[dummy]+'   ·   最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak,720,206,672,25,white,'center')
+  if(advanced()){
+   fieldButton(371,165,236,64,dummies[dummy]+'  F6',()=>trainingKey('F6'))
+   const reply=fighters[1].punishReport
+   const punished=reply?.until>clock&&reply.serial===fighters[1].serial
+   const hint=punished?'对手命中  ·  '+reply.text:dummy===2?'挡住后，木桩用轻拳抢先反击':
+    '最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak
+   textFit(hint,839,206,438,24,punished?gold:white,'center')
+  }else textFit(id?instructions[id]+sequence:dummies[dummy]+'   ·   最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak,720,206,672,25,white,'center')
   if(!lessonDone)trainingPanel()
   if(lessonDone){
    rect(0,0,1440,810,'#030717ad')

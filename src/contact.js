@@ -3,6 +3,10 @@
 const contactModel=(()=>{
  const {abs,min,max}=Math
  function push(p){return {x:p.x-61.5,y:513-p.y,w:123,h:110}}
+ function pushOverlap(a,b){
+  const u=push(a),v=push(b)
+  return u.x+u.w>v.x&&u.x<v.x+v.w&&u.y+u.h>v.y&&u.y<v.y+v.h
+ }
  function parts(p){
   const floor=623-p.y
   const crouch=p.crouch||p.atk&&p.skill?.direction==='下'&&p.type!=='k'
@@ -47,7 +51,16 @@ const contactModel=(()=>{
    if(rise)hit.h+=77
    if(flight)g.projectile=hit
   }
-  const body=bodies.find(b=>overlap(hit,b))
+  // A zero-area graze should not catch the edge of a hurtbox. Select the
+  // most exposed region rather than assigning every seam to the head first.
+  let body,area=0
+  if(grab)body=bodies.find(b=>overlap(hit,b))
+  else for(const b of bodies){
+   if(sweep&&b.part!=='legs')continue
+   const w=min(b.x+b.w,hit.x+hit.w)-max(b.x,hit.x)
+   const h=min(b.y+b.h,hit.y+hit.h)-max(b.y,hit.y)
+   if(w>0&&h>0&&w*h>area){area=w*h;body=b}
+  }
   // All supers and confirmed airborne pursuits keep their original swept volumes.
   if((p.cast||follow)&&!grab){
    const accepted=overlap(g.hit,g.body)
@@ -55,5 +68,5 @@ const contactModel=(()=>{
   }
   return {...g,hit,body:body||bodies[1],bodies,valid:!!body,cross}
  }
- return {model,parts,push}
+ return {model,parts,push,pushOverlap}
 })()

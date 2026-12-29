@@ -9,7 +9,7 @@ require('./engine.cjs')(()=>{
  }
  for(const flip of [true,false])for(const [id,other] of [[0,7],[7,0],[0,0],[7,7]]){
   const [a,b]=close(id,other,flip)
-  const steps=[id,other].map(i=>Math.ceil(120*techniques[i].j.at*techniques[i].j.time-1e-8))
+  const steps=[id,other].map(i=>advanced()?frameRules.plan(i,'j').start:Math.ceil(120*techniques[i].j.at*techniques[i].j.time-1e-8))
   for(let i=Math.max(...steps);i>=1;i--){
    if(steps[0]===i)tap('j')
    if(steps[1]===i)tap('j',1)
