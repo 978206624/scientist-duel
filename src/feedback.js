@@ -23,7 +23,7 @@ function stageCamera(dt,demo){
  if(shake<=.3)return
  const f=fx[fx.length-1],age=f?Math.max(0,.46-f.t):.03
  const dir=f?f.dir:1,s=shake*(demo?.55:1)
- const amplitude=Math.min(16,s),kick=amplitude*(.72*Math.cos(age*57)+.28*Math.cos(age*89))
+ const amplitude=Math.min(16,s+(f?.minor&&!f.guard?2*Math.max(0,1-age*12):0)),kick=amplitude*(.72*Math.cos(age*57)+.28*Math.cos(age*89))
  const dx=dir*kick,dy=-Math.min(8,s*.55)*Math.sin(age*72+.65)
  const pad=amplitude/680
  c.translate(dx-720*pad,dy-405*pad)

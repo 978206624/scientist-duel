@@ -5,6 +5,11 @@ require('./harness.cjs')(async()=>{
  for(let id=0;id<10;id++){
   pick=id;cpu=(id+1)%10;mode='local'
   await begin();assert.equal(view,'fight')
+  for(const index of [0,1,2]){
+   const atlas=minorArt[id][index]
+   assert.ok(atlas)
+   if(process.argv.includes('--render'))assert.ok(atlas.width>0&&atlas.width*2===atlas.height*3)
+  }
   renderSize(id%2?960:1440);draw()
   for(const command of ['j','m','i','o','di','ai','si']){
    setupRound();skipIntro()

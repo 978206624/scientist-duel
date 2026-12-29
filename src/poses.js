@@ -522,7 +522,15 @@ function draw(p,highlight){
  }
  c.rotate(angle);c.scale(narrow,1-v.compress)
  const stamp=(shift=0)=>c.drawImage(group[id],x,y,w,h,-W/2+shift,-H,W,H)
- if(trail>.01&&!prefs.lite){
+ if(id===0&&p.atk&&p.skill?.minor&&p.skill.direction==='前'){
+  const drive=cap((1-p.atk/p.total)/p.skill.at,0,1)
+  const strength=drive*cap(p.atk/p.total*2,0,1)
+  for(let i=lite||!prefs.shake?2:4;i>0;i--){
+   c.save();c.globalAlpha*=strength*(.48-.085*i)
+   c.globalCompositeOperation='lighter'
+   stamp(-54*i*drive);c.restore()
+  }
+ }else if(trail>.01&&!prefs.lite){
   const n=lite?1:2,way=p.retreat?-1:p.leap?.dir&&!a?p.leap.dir*p.dir:1
   for(let i=n;i>=1;i--){
    c.save();c.globalAlpha*=trail*(i===1?.44:.17)

@@ -3,7 +3,7 @@ let c=canvas.getContext('2d',{alpha:false})
 bg.width=1440;bg.height=810
 const packed=null
 const pics=[],portraits=[],atlases=[],actionArt=[],motionArt=[]
-const scenery={}
+const scenery={},minorArt=Array.from({length:10},()=>[])
 function loadPlate(key){
  if(scenery[key])return Promise.resolve()
  if(requests.has(key))return requests.get(key)
@@ -72,9 +72,11 @@ async function loadPair(a,b,demo=false,team=[]){
  for(let i=0;i<10;i++){
   if(!ids.includes(i)){
    for(const list of [atlases,motionArt,actionArt,pics])delete list[i]
+   minorArt[i].length=0
    continue
   }
   tasks.push(loadImage('portrait',i,portraits),loadImage('atlas',i,atlases))
+  for(const index of [0,1,2])tasks.push(loadImage(i?'fx-'+i:'newton',index,minorArt[i]))
   if(i<2){
    tasks.push(loadImage('action',i,actionArt),loadImage('motion',i,motionArt))
    if(!demo)tasks.push(loadImage('hero',i,pics))

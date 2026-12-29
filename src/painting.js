@@ -412,6 +412,13 @@ environmentFX()
 const finish=phase==='result'?1.9-delay:0
 if(finish>0)finishBackdrop(finish)
 let casting=finish>.19?[]:fighters.filter(p=>p.atk&&'io'.includes(p.type))
+if(prefs.flash)for(const f of fx){
+ if(f.minor&&!f.guard&&f.t>.32){
+  c.save();c.globalAlpha=((demo||minorReduced())?.1:.19)*(f.t-.32)/.14
+  c.fillStyle='#100727';c.fillRect(-40,-40,1520,890);c.restore()
+  break
+ }
+}
 drawFields();if(phase==='intro')for(let p of fighters)entrance(p,false)
 if(!prefs.lite)for(let p of casting)if(!p.skill?.minor)burst(p)
 for(let p of casting) if(p.type==='o')glow(p.x,406,310,colors[p.i]+'80')
@@ -458,8 +465,10 @@ for(let p of casting){
  ultimate(p);c.restore()
 }
 for(const f of fx){
- f.t-=dt
- if(mode==='practice'&&stepHold)f.t=Math.min(f.t,.46-(clock-f.at))
+ if(!(f.minor&&freeze>0)){
+  f.t-=dt
+  if(mode==='practice'&&stepHold)f.t=Math.min(f.t,.46-(clock-f.at))
+ }
  if(f.t>0)drawImpact(f)
 }
 c.restore()
@@ -482,125 +491,50 @@ function minorColor(id,dir){
  if(id===8)return dir==='前'?'#ff9954':dir==='后'?'#bdeb56':'#ffeebe'
  return id===7?'#59ffaf':palette[id]
 }
-// Keep type upright on both sides and on the rising axis.
-function minorGlyph(id,dir,side,x,y,r,t,col){
- c.save();c.translate(x,y)
- if(id===7||id===8){
-  if(dir==='下')c.rotate(1.38)
-  c.scale(side,1)
- }
- if(id===8){
-  const size=r*.65
-  rect(-size,-size,size*2,size*2,'#291529')
-  c.strokeStyle=col;c.lineWidth=3;c.strokeRect(-size,-size,size*2,size*2)
-  label(dir==='前'?'Fe':dir==='下'?'Mg':'Cl',0,size*.36,size,col)
- }else if(id===7){
-  const s=r*.53
-  rect(-s,-s,s*2,s*2,'#041d28')
-  label(Math.floor(t*16)%2?'01':'10',0,s*.35,s,col)
- }else if(id===1){
-  poly([-r,-r*.65,r,r*.65,r,-r*.65,-r,r*.65],col+'99','#ebfcff',3)
-  oval(0,0,r*.42,r*.82,null,col,4)
- }else if(id===3){
-  for(let i=-1;i<=1;i++)poly([-r,i*17,r,i*34,0,i*20+8],col,'#faffce',2)
- }else signature(id,0,0,r,t,col)
- c.restore()
-}
-function minorTrail(id,dir,side,start,end,t,col,small){
- const rise=dir==='下',front=dir==='前'
- const n=small?4:9
- for(let j=0;j<n;j++){
-  const v=(j+t*5)%n/n,x=start+(end-start)*v
-  const a=v*10-t*18,y=Math.sin(a)*(front?28:36)
-  c.save();c.translate(x,0);c.globalAlpha*=.35+.65*v
-  switch(id){
-  case 0:case 1:
-   if(j%2===0)oval(0,0,10+v*9,22+v*38,null,col,3,id?.2:-.18)
-   break
-  case 2:
-   poly([-45,y,0,y-4,8,y,0,y+4],j%2?col:'#fff6ac')
-   break
-  case 3:
-   oval(0,y,14,5,j%2?col:'#deff85',null,1,a);break
-  case 4:
-   if(!front)oval(0,0,9,29+9*Math.sin(a),null,col,3)
-   break
-  case 5:case 9:
-   oval(0,0,15,38,null,j%2?col:'#fff',2,Math.sin(a)*.65)
-   oval(0,y,5,5,col);break
-  case 6:
-   oval(0,0,12,54-32*v,'#16093299',col,2,.32)
-   oval(0,y,4,3,'#fff2b2');break
-  case 7:
-   if(rise)c.rotate(1.38)
-   c.scale(side,1)
-   label((j+Math.floor(t*18))%2,0,j%2?39:-21,25,col);break
-  case 8:
-   poly([-42,y-9,0,y-6,16,y,-8,y+9,-20,y],col,'#fff8cb',1);break
-  }
-  c.restore()
- }
-}
 function minorEffect(p,demo){
- const m=p.skill,id=p.id,dir=m.direction,col=minorColor(id,dir),small=demo||minorReduced()
- const t=1-p.atk/p.total,u=cap(t/m.at,0,1),v=cap((u-.24)/.76,0,1)
- const front=dir==='前',rise=dir==='下',recovery=cap((t-m.at)/(1-m.at),0,1)
- const distance=cap((fighters[1-p.i].x-p.x)*p.dir-32,90,m.range-35)
- const end=front?60+92*v:rise?30+277*v:65+(distance-65)*v
- const start=front?40-260*v:rise?0:Math.max(42,end-162)
+ const move=p.skill,dir=move.direction,small=demo||minorReduced()
+ const time=1-p.atk/p.total,windup=cap(time/move.at,0,1)
+ const travel=cap((windup-.24)/.76,0,1),recovery=cap((time-move.at)/(1-move.at),0,1)
+ const distance=cap((fighters[1-p.i].x-p.x)*p.dir-32,90,move.range-35)
  c.save();c.translate(p.x,477-p.y);c.scale(p.dir,1)
- if(rise){c.translate(95,82);c.rotate(-1.38)}
- c.globalAlpha=1-recovery
- if(u<.62){
-  const r=54-48*u
-  if(prefs.flash)glow(57,0,r*1.8,col+'bb')
-  oval(57,0,r,r,col+'40','#fff',3)
- }
- if(v>0){
-  c.save();c.globalAlpha*=Math.max(0,1-recovery*2.6)
-  if(front)poly([start,-45,end,-12,end,12,start,45,start+81,0],col+'52')
-  if(rise)oval(0,0,16,73,col+'44',col,4)
-  for(let j=-1;j<=1;j+=id===3?1:2){
-   c.beginPath()
-   for(let i=0;i<=16;i++){
-    const h=i/16,a=h*pi
-    const w=id===4?Math.sin(i*17+t*52)*22:id===9||id===5?Math.sin(a*3+t*12)*29:
-     id===3?25:rise?42*Math.sin(a):front?32*(1-h):13
-    c.lineTo(start+(end-start)*h,j*(w+5)+(rise?27*Math.sin(a):0))
-   }
-   if(!small)paint(null,col+'77',12)
-   paint(null,j===1?'#fff':col,3)
-  }
-  c.restore()
-  minorTrail(id,dir,p.dir,start,end,t,col,small)
- }
- if(!p.hit&&recovery<.32){
-  c.globalAlpha*=1-recovery/.32
-  if(!small&&prefs.flash)glow(end,0,82,col+'aa')
-  minorGlyph(id,dir,p.dir,end,0,29+24*u,t,col)
- }
+ minorCast(p.id,dir,distance,windup,travel,recovery,p.hit,small)
  c.restore()
 }
-function minorImpact(f,u,col){
- const dir=f.minor,front=dir==='前',rise=dir==='下',r=34+73*Math.sqrt(u)
- c.save();c.rotate(-f.angle)
- if(rise)c.rotate(-1.38)
- const n=minorReduced()?4:10
- for(let i=0;i<n;i++){
-  const a=i*2.4+u*3,x=Math.cos(a)*r,y=Math.sin(a)*r
-  c.save()
-  c.translate(front?x*1.42:rise?Math.abs(x)*1.6:x,front||rise?y*.58:y)
-  if(f.theme===7){
-   if(rise)c.rotate(1.38)
-   c.scale(f.dir,1);label(i%2,0,6,20,col)
-  }else{
-   c.rotate(front?0:rise?y*.005:a)
-   oval(0,0,15-12*u,3,i%3?col:'#fff')
-  }
-  c.restore()
+function minorFrame(id,index,frame,left,top,width,height){
+ const atlas=minorArt[id][index],size=atlas.width/3
+ c.drawImage(atlas,frame%3*size,Math.floor(frame/3)*size,size,size,left,top,width,height)
+}
+function minorCast(id,dir,distance,windup,travel,recovery,hit,small){
+ const frame=windup<.38?0:windup<.67?1:windup<.9?2:recovery<.12?3:recovery<.36?4:5
+ const ease=travel*travel*(3-2*travel)
+ c.globalAlpha=(small?.8:1)*(1-recovery)**2*(1+2*recovery)
+ if(dir==='后'){
+  if(hit||!id&&recovery>=.32)return
+  const end=65+(distance-65)*ease
+  const flight=id?frame:Math.min(frame,3),size=186+68*travel
+  const anchor=id?[.5,.55,.67,.69,.64,.58][flight]:[.51,.57,.76,.77][flight]
+  if(!id)c.globalAlpha*=1-recovery/.32
+  minorFrame(id,1,flight,end-size*anchor,-40-34*Math.sin(pi*travel)-size*.5,size,size)
+ }else if(dir==='下'){
+  const height=336+118*ease,center=id===2||id===3?112+70*ease:112
+  minorFrame(id,2,frame,center-142,135-height*(frame<3?.86:.94)-recovery*94,284,height)
+ }else{
+  const end=60+92*ease,width=248+194*ease
+  const anchor=[.56,.65,.91,.85,.85,.85][frame]
+  const offset=id===2||id===3||id===6?42*ease:0
+  minorFrame(id,0,frame,end-anchor*width,-154+offset,width,260)
  }
- if(dir==='后')oval(0,0,r,r,null,col,4*(1-u))
- if(f.theme===1||f.theme===3||f.theme===7)signature(f.theme,0,0,r,u,col)
- else minorGlyph(f.theme,dir,f.dir,0,0,52+u*37,u,col)
+}
+function minorImpact(mark,age,col){
+ const progress=1-(1-age)**3
+ c.save();c.rotate(-mark.angle)
+ if(mark.minor==='后'){
+  const size=258+108*progress
+  minorFrame(mark.theme,1,age<.18?4:5,-size*.5,-size*.45,size,size)
+ }
+ if(!minorReduced()&&prefs.flash)for(let index=0;index<5;index++){
+  const angle=index*2.4,radius=28+progress*(83+index*12)
+  oval(Math.cos(angle)*radius,Math.sin(angle)*radius,3,2,mark.theme?col:'#fff2a2',null,1,angle)
+ }
  c.restore()
 }
