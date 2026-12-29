@@ -22,16 +22,17 @@ function mainFrame(now){
   }
   if(prefs.quality===2&&canvas.width!==960)renderSize(960)
   if(prefs.quality===1&&canvas.width!==1440)renderSize(1440)
-  accumulator+=wall
+  accumulator=mode==='practice'&&stepHold?0:accumulator+wall
   while(accumulator>=1/120&&view==='fight'&&!ended&&!paused){
-   tick(1/120);accumulator-=1/120
+   tick(1/120);sampleRound();accumulator-=1/120
   }
   if(view==='fight'){
    arena(wall)
    combatHUD();syncAccess()
   }
  }
- if(view!=='fight'){
+ if(view==='replay'){accumulator=0;replayFrame(wall);syncAccess()}
+ else if(view!=='fight'){
   accumulator=0;badFrames=0
   if(dirty){renderMenu();syncAccess()}
  }

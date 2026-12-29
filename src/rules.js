@@ -38,14 +38,14 @@ let view='load',mode='vs',pick=0,cpu=1,stageNo=1,difficulty=difficulties[1],tria
 let round=1,wins=[0,0],winner=-1,phase='intro',time=99,delay=0,clock=0,ended=false,paused=false
 let fighters=[],fx=[],cuts=[],freeze=0,shake=0,slow=0,flash=0,zoom=0,focus=720,beat=0,audioCtx
 let elapsed=0,stormX=0,stormTick=0,boss=false,lessonDone=false,stat,activeRun=null
-const modifier=n=>mode==='trial'&&trial===n
+const modifier=n=>(mode==='trial'||mode==='daily')&&trial===n
 function resetStat(){
  stat=[0,1].map(()=>({max:0,damage:0,blocks:0,parries:0,throws:0,finishes:0,hits:0,misses:0,comboDamage:0,peak:0,low:0}))
  elapsed=0
 }
 function makeFighter(i,id){
  return {i,id,x:i?1010:430,y:0,v:0,push:0,hp:100,maxHP:100,mp:modifier(4)?100:50,dir:i?-1:1,
-  keys:{},inputs:[],history:[],stun:0,guard:100,guardLag:0,parry:0,parryCD:0,guardWait:0,
+  barrier:0,chill:0,codeTime:0,returnTime:0,vortex:0,keys:{},inputs:[],history:[],stun:0,guard:100,guardLag:0,parry:0,parryCD:0,guardWait:0,
   atk:0,roll:0,count:0,chain:0,lights:0,taken:0,boost:0,caption:0,serial:0,repeatAt:0,
   walk:false,block:false,recover:0,wake:0,throwLock:0,land:0,grace:0,ability:0,level:0,
   poison:0,dot:0,slowZone:0,notice:'',noticeTime:0,intent:'',def:false,thinkAt:0,seen:-1,
@@ -60,11 +60,17 @@ function setupRound(){
   if(lesson===1)fighters[1].thinkAt=.95
  }
  if(mode==='survival'&&activeRun)fighters[0].hp=activeRun.health
+ if(mode==='lab'){
+  const p=fighters[0]
+  p.hp=activeRun.health
+  if(hasTech(p,1))meter(p,45)
+  if(hasTech(p,5))p.barrier=14
+ }
  if(boss){fighters[1].hp=fighters[1].maxHP=125;fighters[1].mp=75}
  for(const p of fighters){
   colors[p.i]=pick===cpu?(p.i?'#78dfff':'#ffd069'):palette[p.id];names[p.i]=roster[p.id];moves[p.i]=skills[p.id]
  }
- stageNo=1+((round-1+(activeRun?.index||0)+(mode==='trial'?trial:0))%3)
+ stageNo=boss?6:1+((round-1+(activeRun?.index||0)+(['trial','daily'].includes(mode)?trial:0))%6)
  stormX=720;stormTick=0
 }
 function skipIntro(){if(phase==='intro'&&!paused){phase='fight';delay=0;note(640,.18,.07)}}
@@ -99,7 +105,7 @@ function onStrike(p,q,e){
  case 5:if(e.heavy){q.poison=3.05;q.dot=1;tell(p,'镭光印记')}break
  case 7:if(e.normal){
   p.level=p.element&&p.element!==family?p.level+1:1;p.element=family;p.ability=3
-  if(p.level>=3){bonus=5;tell(p,'指令完成 +5');p.level=0;p.element=''}
+  if(p.level>=3){p.codeTime=4;bonus=5;tell(p,'指令完成 +5');p.level=0;p.element=''}
  }break
  case 8:if(e.normal){
   if(p.element&&p.element!==family&&e.heavy){bonus=4;p.element='';tell(p,'元素反应 +4')}
@@ -115,6 +121,11 @@ function onStrike(p,q,e){
 function fieldStep(dt){
  for(const p of fighters){
   const q=fighters[1-p.i]
+  if(boss&&p.i&&p.hp<=p.maxHP*.5&&!p.awakened){
+   p.awakened=true;meter(p,25);tell(p,'第二阶段 · 星落',1.4)
+   echo(p,q,'星落',9,2,155,1)
+  }
+  physicsStep(p,q,dt)
   p.zone=Math.max(0,(p.zone||0)-dt)
   p.trapped=q.zone>0&&Math.abs(p.x-q.zx)<176
   if(p.poison>0){

@@ -33,14 +33,15 @@ function nav(dx,dy){
  if(best>=0){cursor=best;dirty=true}
 }
 function menuKey(code){
+ if(view==='replay'&&code==='Space'){toggleReplay();return}
  if(code==='Enter'||code==='NumpadEnter'||code==='Space'){activate();return}
  if(code==='Escape'){goBack();return}
  if(code==='Tab'){cursor=(cursor+1)%Math.max(targets.length,1);dirty=true;return}
  if(view==='select'){
-  if(code==='KeyR'&&mode!=='arcade'){cpu=randomRival();dirty=true;return}
-  if(/^Digit[123]$/.test(code)&&mode!=='local'){setLevel(+code.at(-1)-1);return}
+  if(code==='KeyR'&&!fixedPair()){cpu=randomRival();dirty=true;return}
+  if(/^Digit[123]$/.test(code)&&mode!=='local'&&mode!=='mirror'){setLevel(+code.at(-1)-1);return}
   if(code==='KeyQ'||code==='KeyE'){if(mode==='trial')cycleTrial(code==='KeyQ'?-1:1);return}
-  if(code==='KeyF'&&mode!=='arcade'){selectionSide^=1;dirty=true;return}
+  if(code==='KeyF'&&!fixedPair()){selectionSide^=1;dirty=true;return}
   if(['KeyA','KeyD','KeyW','KeyS'].includes(code)){
    const n=selectionSide?cpu:pick
    chooseFighter((n+10+({KeyA:-1,KeyD:1,KeyW:-5,KeyS:5})[code])%10);return
@@ -68,6 +69,7 @@ function keyboard(e){
  if(code==='KeyT'){toggleSound();return}
  if(view!=='fight'||lessonDone){menuKey(code);return}
  if(code==='Escape'){pauseMatch();return}
+ if(trainingKey(code)){e.preventDefault();return}
  if(phase==='intro'){skipIntro();return}
  if(mode==='practice'&&code==='Enter'){restartTraining();return}
  for(const i of mode==='local'?[0,1]:[0]){

@@ -79,7 +79,7 @@ function chooseFighter(n){
 }
 function readyFight(){
  if(activeRun&&view==='results'){resumeRun();return}
- if(mode==='arcade'||mode==='survival'){
+ if(['arcade','survival','lab'].includes(mode)){
   if(book.run){replaceMode=mode;openView('confirm');return}
  }
  startRun()
@@ -104,41 +104,9 @@ function showcase(){
  for(let n=0;n<3;n++)oval(1088,401,507+n*17,187+n*7,null,n?'#ffd08c2b':'#ffd08c7a',n?1:2,-.39)
  glow(906,673,77,'#ffa3449c');oval(906,673,6,6,white)
 }
-function mainMenu(){
- showcase()
- atom(94,65,28,gold)
- label('星 环 擂 台',139,76,28,white,'left')
- label('VER.  1.0',341,74,17,dim,'left')
- label('S C I E N T I S T    D U E L',72,163,20,gold,'left')
- c.save();c.translate(60,267);c.transform(1,0,-.09,1,0,0)
- c.shadowColor='#050819';c.shadowBlur=18
- textFit('科学家对决',0,0,575,105,grad(0,-110,0,4,'#fffdf8','#fff4db','#efb862'),'left','900')
- c.restore()
- const list=[['arcade','街机挑战'],['vs','自由对战'],['local','本地双人'],['practice','训练场'],['survival','生存挑战'],['trial','科学试炼']]
- const first=book.run?'继续挑战':'街机挑战'
- const hot=hit(70,324,510,85,first,book.run?resumeRun:()=>chooseMode('arcade'))
- tile(70,324,510,85,grad(70,0,580,0,hot?'#ffefb4':'#ffde94','#ffb147'),hot?white:gold,hot?3:1)
- label(first,99,379,33,ink,'left')
- textFit(book.run?roster[book.run.player]+'  /  第 '+(book.run.index+1)+' 战':'五战登顶',465,376,188,21,'#714116','right')
- poly([510,350,529,366,510,382,521,382,540,366,521,350],ink)
- list.slice(1).forEach(([name,title],n)=>{
-  const x=70+n%2*262,y=425+Math.floor(n/2)*77
-  button(x,y,248,64,title,()=>chooseMode(name))
- })
- button(332,579,248,64,book.run?'新街机挑战':'科学家档案',book.run?()=>chooseMode('arcade'):()=>showArchive())
- if(book.run)button(1026,37,164,60,'角色档案',()=>showArchive(),false,22)
- button(1205,37,170,60,'游戏设置',()=>settings('home'),false,22)
- line(70,688,1372,688,'#b0cce738')
- button(70,715,188,59,'战绩与勋章',()=>openView('records'),false,21)
- button(273,715,188,59,'操作指南',()=>guide('home'),false,21)
- textFit(localOK?'本地存档   /   '+book.won+' 胜   ·   最高 '+book.max+' 连击':'当前无法写入存档，进度仅本次有效',1370,754,500,21,localOK?dim:gold,'right')
- label('01     N E W T O N',739,645,15,gold)
- label('06     C U R I E',1048,645,15,'#8cf2e9')
- label('05     T E S L A',1304,645,15,ice)
-}
 function showArchive(){archiveId=pick;openView('archive')}
 function portraitCard(x,y,id,i){
- const col=palette[id],enabled=mode!=='arcade',selected=selectionSide===i
+ const col=palette[id],enabled=!fixedPair()&&view==='select',selected=selectionSide===i
  const hot=enabled&&hit(x,y,424,302,i?'选择对手':'选择玩家',()=>{selectionSide=i;dirty=true})
  tile(x,y,424,302,grad(x,y,x+424,y+300,col+'30','#0a1327'),hot?white:selected?col:edge,selected||hot?3:1)
  c.save();c.clip()
@@ -167,6 +135,7 @@ function rosterGrid(y,current,fn,second=-1){
  }
 }
 function selectMenu(){
+ if(mode==='lab'||mode==='mirror'){lockedSelect();return}
  const actionName=mode==='practice'?'进入训练':'开始对战'
  button(526,368,388,86,actionName,readyFight,true,33)
  header(modeTitles[mode],'F I G H T E R    S E L E C T')
@@ -229,7 +198,7 @@ function records(){
 function guide(from){previous=from;subpage=0;openView('guide')}
 function manual(){
  header('操作指南','C O N T R O L S    /    M O V E S')
- ;['基础操作','攻防与连招','专属招式','手柄操作'].forEach((n,i)=>button(70+i*326,157,309,62,n,()=>{subpage=i;dirty=true},subpage===i))
+ ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析'].forEach((n,i)=>button(70+i*261,157,249,62,n,()=>{subpage=i;dirty=true},subpage===i))
  if(subpage===0){
   const desc=['向左移动','向右移动','轻点小跳，长按大跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','消耗 50 能量','消耗 100 能量，起手霸体']
   actions.forEach((k,i)=>{
@@ -263,7 +232,8 @@ function manual(){
    line(71,y+55,1370,y+55,edge)
   })
   textFit('投技   '+row.u.name+'      必杀   '+skills[pick]+'      超杀   '+supers[pick]+'        /        数字为基础伤害',73,718,1280,22,ice)
- }else guideRows([
+ }else if(subpage===4)specialMenu()
+ else guideRows([
   ['连接','使用标准布局手柄，先按一个按键让浏览器识别。菜单用方向键、A 确认、B 返回。'],
   ['移动','左摇杆或十字键控制移动、跳跃、蹲防。'],
   ['拳脚','X 轻拳   /   Y 重拳   /   A 轻脚   /   B 重脚'],
@@ -294,7 +264,7 @@ function opts(){
  if(subpage<2){
   const items=subpage===0?[
    ['sound','游戏声音'],['volume','主音量',['静音','25%','50%','75%','100%']],['music','背景音乐'],['quality','画面精度',['自动','高清','流畅']],
-   ['shake','震屏与镜头缩放'],['flash','命中闪光'],['lite','简化必杀演出']
+   ['shake','震屏与镜头缩放'],['flash','命中闪光'],['lite','简化必杀演出'],['announce','本地语音播报']
   ]:[['control','触屏按键',['自动','显示','隐藏']],['assist','精简触屏布局'],['scale','按键大小',['小','中','大']],['offset','按键位置',['靠下','标准','靠上']],['opacity','按键透明度',['低','中','高']],['repeat','长按普通攻击连发']]
   items.forEach(([k,n,choices],i)=>{
    const x=70+i%2*663,y=257+Math.floor(i/2)*109
@@ -302,7 +272,7 @@ function opts(){
    label(n,x+28,y+56,26,white,'left')
    button(x+390,y+12,224,66,choices?choices[prefs[k]]:prefs[k]?'开启':'关闭',()=>setPref(k,choices?.length),!choices&&prefs[k],23)
   })
-  textFit(subpage===0?'简化演出会省略技能特写，保留判定、能量消耗和伤害。':'精简布局保留轻拳、重拳、格挡、翻滚、投技、必杀。触屏仅控制 1P。',70,743,1260,22,dim)
+  textFit(subpage===0?'语音使用设备上的中文语音包。缺少本地语音时仅保留屏幕提示。':'精简布局保留轻拳、重拳、格挡、翻滚、投技、必杀。触屏仅控制 1P。',70,743,1260,22,dim)
  }else{
   const side=subpage-2
   keyNames.forEach((n,i)=>{
@@ -348,7 +318,7 @@ function pauseMenu(){
 }
 function resultMenu(){
  const s=summary
- const title=mode==='local'?(s.result===0?'平局':names[s.victory?0:1]+' 获胜'):s.complete?'星环冠军':s.victory?'胜利':s.result===0?'平局':'挑战失败'
+ const title=mode==='local'?(s.result===0?'平局':names[s.victory?0:1]+' 获胜'):s.complete?(mode==='lab'?'远征完成':'星环冠军'):s.victory?'胜利':s.result===0?'平局':'挑战失败'
  const col=s.result<0?'#ff978e':gold
  const id=s.result<0?cpu:pick
  c.save();tile(72,92,508,614,ink,col,2);c.clip()
@@ -368,23 +338,8 @@ function resultMenu(){
   label(stat[0][k]+' / '+stat[1][k],x+240*i,394,35,white,'left')
  })
  textFit(s.badges.length?'新勋章   '+s.badges.join(' · '):s.newBest?'刷新个人纪录':mode==='local'?'左侧为 1P，右侧为 2P':'本场熟练度  +'+(s.victory?35:10)+'    /    '+smallTime(Math.ceil(elapsed)),x,453,708,24,gold)
- const more=activeRun&&s.victory&&!s.complete
- const tip=more?(mode==='survival'?'下一场生命 '+book.run.health+'  /  ':'下一战   ')+roster[book.run.next]+'   ·   '+(mode==='survival'?profiles[book.run.next][1]:stageTip(book.run.index)):s.complete?'五战告捷，冠军印记已写入科学家档案。':mode==='local'?'与对手交换角色，试试新的打法。':s.tip
- paragraph(tip,x,508,715,22,dim,2)
- const act=more?resumeRun:mode==='survival'||s.complete?()=>{
-  chooseMode(mode)
-  if(mode==='survival')cpu=randomRival()
-  startRun()
- }:()=>begin()
- button(x,590,707,81,more?'下一战   ›':s.complete?'再闯一次':mode==='survival'?'重新挑战':'再战一局',act,true,29)
- if(mode!=='local'&&!s.victory){
-  button(x,688,224,64,'针对练习',coachAfterLoss)
-  button(x+241,688,224,64,'重新选人',()=>chooseMode(mode))
-  button(x+483,688,224,64,'主菜单',home)
- }else{
-  button(x,688,342,64,'重新选人',()=>chooseMode(mode))
-  button(x+362,688,345,64,'主菜单',home)
- }
+ if(mode!=='local')textFit('积分   '+s.points,1325,98,240,23,gold,'right')
+ resultActions(s,x)
 }
 function messageMenu(){
  if(view==='confirm'){
@@ -404,7 +359,7 @@ function messageMenu(){
 }
 function renderMenu(){
  targets=[];c.save();stars()
- const render={home:mainMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
+ const render={home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
  render();c.restore();dirty=false
  if(cursor>=targets.length)cursor=0
 }
@@ -415,5 +370,7 @@ function goBack(){
  if(view==='guide'){openView(previous);return}
  if(view==='settings'){openView(settingsFrom);return}
  if(view==='confirm'){openView('select');return}
+ if(view==='chapter'&&chapterEnd){openView('results');return}
+ if(view==='replay'){openView('results');return}
  if(view!=='load'&&view!=='loading'&&rosterReady)home()
 }

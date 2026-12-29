@@ -12,7 +12,7 @@ function think(p,q){
   }
   return
  }
- const level=boss?difficulties[2]:difficulty,fast=level===difficulties[2],easy=level===difficulties[0]
+ const level=boss?difficulties[Math.min(2,1+(activeRun?.level??1))]:difficulty,fast=level===difficulties[2],easy=level===difficulties[0]
  if(p.stun||p.down){p.keys={};p.thinkAt=clock+.035;return}
  if(p.atk||p.roll||p.recover){
   p.keys={}
@@ -30,12 +30,59 @@ function think(p,q){
   return
  }
  if(p.keys.w&&p.v<=0)p.keys.w=false
+ if((fast||boss)&&q.echo&&q.echo.t<.27&&Math.abs(q.echo.x-p.x)<q.echo.radius&&!p.y&&!p.guardLag){
+  p.keys={w:true};p.jump=true;p.thinkAt=clock+.3;return
+ }
+ // React to previously observed strings. Never inspect the input buffer.
+ if(q.routine&&q.serial!==p.observation){
+  p.observation=q.serial;p.predictUntil=clock+4.2
+  p.readLight=/[jn]{4}$/.test(q.series)
+ }
+ const learned=(fast||boss)&&clock<p.predictUntil
+ if(learned&&p.readLight&&d<235&&!p.y&&!p.guardLag&&!q.stun&&q.pattern<3){
+  if(!p.parryCD){
+   p.keys={l:true};p.parry=.125;p.parryCD=.65;p.thinkAt=clock+.14;return
+  }
+  if(p.parry)return
+  if(clock-p.lastGuard<.29&&d<158){p.keys={};p.action='u';return}
+ }
+ if(learned&&!p.y&&!p.guardLag&&clock>=(p.counterAt||0)){
+  const reach=Math.max(212,strikeRange(q)+(q.skill?.dash||0))
+  p.counterAt=clock+.105
+  if(!q.stun&&p.mp>=50&&d>reach+5&&d<arts[p.id][0].range-15&&p.readLight){
+   p.keys={};p.intent='';p.action=p.mp>=100?'o':'i';return
+  }
+  if(q.stun&&d<292&&!q.down){
+   p.keys={};p.intent=d>192?'前':'';p.action=d<185?'k':'n';return
+  }
+  if(p.mp>=100&&d<arts[p.id][1].range-28){
+   p.keys={};p.intent='';p.action='o';return
+  }
+  if(p.mp>=50&&d>reach+12&&d<arts[p.id][0].range-16){
+   p.keys={};p.intent='';p.action='i';return
+  }
+  if(d<=321){
+   p.keys={};p.intent=''
+   if(d<157&&clock-p.lastGuard<.4){p.action='u';return}
+   if(q.recover>.095&&d<272){p.intent=d>178?'前':'';p.action='n';return}
+   if(d<=reach+20&&!p.parryCD){
+    p.keys.l=true;p.parry=.125;p.parryCD=.65;p.thinkAt=clock+.16;return
+   }
+   if(!p.rollCD&&d>133){p.action='h';return}
+   if(d<reach+34&&p.readLight&&!(clock-p.lastGuard<.21)){
+    p.keys[p.dir===1?'a':'d']=true;p.thinkAt=clock+.11;return
+   }
+   if(d>reach+5){p.keys[p.dir>0?'d':'a']=true;p.thinkAt=clock+.071;return}
+   p.keys.l=true;p.thinkAt=clock+.095;return
+  }
+ }
+ if(learned&&clock<p.counterAt&&clock<p.thinkAt)return
  if(q.serial!==p.seen&&q.atk){
   p.seen=q.serial;p.reactAt=clock+level.react*(.78+rng()*.62)
  }
  if(p.reactAt&&clock>=p.reactAt){
   p.reactAt=0
-  if(q.atk&&!q.hit&&d<(q.skill?.range??1450)+100&&rng()<level.guard){
+  if(q.atk&&!q.hit&&d<strikeRange(q)+100&&rng()<level.guard){
    p.keys={};p.intent=''
    if(q.type==='u')p.jump=p.keys.w=true
    else if(isSpecial(q.type)&&!p.rollCD&&rng()<.6)p.action='h'
@@ -84,7 +131,7 @@ function think(p,q){
   if(boss&&d>264&&d<640&&p.mp>=50&&r<.64){p.action=p.mp>=100?'o':'i';return}
  }
  if(d>370){
-  if(p.mp>=50&&r<(easy?.05:.15)){p.action=p.mp>=100?'o':'i';return}
+  if(p.mp>=50&&d<arts[p.id][+(p.mp>=100)].range&&r<(easy?.05:.15)){p.action=p.mp>=100?'o':'i';return}
   p.keys[p.dir===1?'d':'a']=true;p.run=!easy&&r>.24
   if(r>.91&&!p.y)p.jump=p.keys.w=true
   return

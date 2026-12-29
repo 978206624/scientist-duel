@@ -9,7 +9,7 @@ if(Object.keys(pics).length!==26)throw Error('Expected the complete set of 26 im
 const entry=fs.readFileSync('index.html','utf8')
 const scripts=[...entry.matchAll(/<script src="(src\/[a-z]+\.js)"><\/script>/g)]
 const source=scripts.map(([,file])=>fs.readFileSync(file,'utf8')).join('\n;\n')
-if(!source.includes('const packed=null')||scripts.length!==12)throw Error('Entry point changed')
+if(!source.includes('const packed=null')||scripts.length!==fs.readdirSync('src').filter(name=>name.endsWith('.js')).length)throw Error('Entry point changed')
 new Function(source)
 const code=source.replace('const packed=null',()=> 'const packed='+JSON.stringify(pics))
 let first=true
@@ -18,5 +18,5 @@ const html=entry.replace(/<script src="src\/[a-z]+\.js"><\/script>/g,()=>{
  first=false;return '<script>\n'+code+'\n</script>'
 })
 fs.mkdirSync('dist',{recursive:true})
-fs.writeFileSync('dist/scientist-duel-v1.0.html',html)
+fs.writeFileSync('dist/scientist-duel-v2.0.html',html)
 console.log('Built offline game · '+Buffer.byteLength(html)+' bytes')

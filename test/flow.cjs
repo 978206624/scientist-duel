@@ -11,6 +11,7 @@ require('./harness.cjs')(async()=>{
   pointerDown({clientX:target.x+target.w/2,clientY:target.y+target.h/2,button:0,pointerId:5,preventDefault(){}})
  }
  const next=async()=>{
+  if(view==='chapter'){menuSnap('chapter');click('进入战斗')}
   for(let n=0;n<200&&view==='loading';n++)await new Promise(r=>setTimeout(r,12))
   assert.equal(view,'fight')
  }

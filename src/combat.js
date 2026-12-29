@@ -53,7 +53,11 @@ function attack(p,k,dir=''){
  }
  if(k==='h'){
   if(p.rollCD||p.block)return false
-  p.roll=.41;p.rollCD=.74;p.rdir=(+!!p.keys.d-!!p.keys.a)||p.dir;p.dust=clock
+  if(p.returnTime>0&&p.id===1){
+   p.x=p.anchor;p.returnTime=0;p.wake=.14;tell(p,'时标回溯');p.rollCD=.55
+   return true
+  }
+  p.roll=.41;p.rollCD=hasTech(p,12)?.5:.74;p.rdir=(+!!p.keys.d-!!p.keys.a)||p.dir;p.dust=clock
   if(p.id===1){p.ability=2.5;tell(p,'时间差')}
   note(540,.2,.04,'sawtooth',65)
  }else if(k==='b'){
@@ -70,12 +74,15 @@ function attack(p,k,dir=''){
   }
   p.lights=light?(q.stun?q.taken+1:1):0
   p.block=false;p.warped=false;p.second=false;p.type=k;p.skill=techniques[p.id][dir+k]
-  p.total=p.atk=(p.skill?.time||duration[k])*(p.id===1&&normal&&p.ability?.8:1)
+  p.cast=null
+  if(special)startCast(p,q)
+  readRhythm(p,k)
+  p.total=p.atk=(p.cast?.time||p.skill?.time||duration[k])*(p.id===1&&normal&&p.ability?.8:1)
   if(p.id===1&&normal)p.ability=0
   meter(p,-cost[k]);p.caption=p.total+.32;p.clean=false;p.hit=false;p.serial++
   p.afterHit=0;p.linked=cancel;p.aim=p.dir
   if(cancel){
-   const lock=p.total*(p.skill?.at??.4)+.05
+   const lock=p.total*contactAt(p)+.05
    q.hurtTime=q.stun=p.chain=Math.max(q.stun,lock)
   }
   if(special)enqueue(p)
@@ -97,7 +104,7 @@ function useInputs(p){
   if(attack(p,p.repeatKey,directionOf(p)))p.repeatAt=clock+.43
  }
 }
-const timers=['caption','stun','boost','roll','rollCD','parry','parryCD','guardLag','guardWait','recover','wake','throwLock','noticeTime','ability','chain','land']
+const timers=['vortex','returnTime','chill','codeTime','caption','stun','boost','roll','rollCD','parry','parryCD','guardLag','guardWait','recover','wake','throwLock','noticeTime','ability','chain','land']
 function prepare(p,dt){
  p.beforeStep=p.x
  for(const t of timers)p[t]=Math.max(0,p[t]-dt)
@@ -105,7 +112,9 @@ function prepare(p,dt){
  if(!p.guardWait)p.guard=Math.min(100,p.guard+dt*24)
  if(!p.chain){p.count=p.comboDamage=0;p.chainKeys=''}
  if(!p.stun){
-  if(p.down){p.wake=.18;p.throwLock=.36;p.dust=clock
+  if(p.down){
+   if(hasTech(p,13))p.hp=Math.min(100,p.hp+3)
+   p.wake=.18;p.throwLock=.36;p.dust=clock
    if(p.queuedRise){p.roll=.32;p.rdir=(+!!p.keys.d-!!p.keys.a)||-p.dir;p.queuedRise=false}
   }
   p.taken=0;p.down=p.juggled=p.thrown=false
@@ -148,9 +157,9 @@ function motion(p,dt){
  }
  if(p.roll)p.x+=p.rdir*dt*710
  else if(p.retreat&&!p.stun)p.x+=p.retreat*dt*590
- else if(p.walk)p.x+=move*dt*(p.run?750:355)*(p.trapped?.54:1)
+ else if(p.walk)p.x+=move*dt*(p.run?750:355)*(p.trapped?.54:1)*(p.chill?.56:1)
  if(p.atk){
-  const t=1-p.atk/p.total,m=p.skill,at=m?.at??.40
+  const t=1-p.atk/p.total,m=p.skill,at=contactAt(p)
   if(m?.dash&&!p.hit)p.x+=p.dir*m.dash*Math.min(dt,Math.max(0,p.total*at-p.total+p.atk))/(p.total*at)
   if(isNormal(p.type)&&!m?.direction&&(!p.hit||p.second)){
    const d=Math.abs(q.x-p.x),end=p.second?.61:at
@@ -162,10 +171,10 @@ function motion(p,dt){
     p.x+=p.dir*Math.min(Math.max(0,d-154),speed*dt)
    }
   }
-  if(!cuts.some(s=>s.p===p))p.atk=Math.max(0,p.atk-dt)
+  if(!cuts.some(s=>s.p===p))p.atk=Math.max(0,p.atk-dt*(p.chill&&!p.linked?.83:1))
   if(!p.atk&&!p.hit){
    // Only an actual miss can add vulnerability. Clean strings keep their cancel timing.
-   const predictable=isLight(p.type)&&p.pattern>=3
+   const predictable=isLight(p.type)&&(p.pattern>=3||p.routine)
    p.recover=predictable?.29:isLight(p.type)?.105:.09
    if(predictable)tell(p,'重复轻击挥空',.36)
    stat[p.i].misses++
@@ -192,15 +201,12 @@ function separate(){
 function candidate(p){
  const q=fighters[1-p.i],k=p.type,m=p.skill
  if(!p.atk||p.hit&&!p.second||q.down||q.wake||q.roll>.08)return
- const r=1-p.atk/p.total,at=p.second?.61:m?.at??.40
- if(r<at||r>at+.15)return
+ const geometry=boxes(p,q)
+ if(!geometry.open)return
  const d=(q.x-p.x)*p.dir,grab=k==='u',special=isSpecial(k),sup=k==='o',heavy=isHeavy(k),light=isLight(k)
  if(grab&&(q.roll||q.y||q.v>0||q.stun||q.throwLock)||q.juggled&&q.stun&&!sup)return
  if(q.stun&&light&&q.taken>=3)return
- const follow=p.linked&&q.bounce
- const vertical=m&&!grab?trajectory(m,Math.min(1.35,r/at)):0
- if(d<0||d>(m?.range??(sup?1440:645))+(follow?50:0))return
- if(Math.abs(p.y-q.y-vertical)>(grab?3:follow?270:special?202:141))return
+ if(d<0||!overlap(geometry.hit,geometry.body))return
  const low=m?.direction==='下'&&m.foot,high=m?.direction==='上'
  const guard=!!(q.block&&!grab&&(!low||q.crouch)&&(!high||!q.crouch))
  const perfect=guard&&q.parry>0&&!sup
@@ -225,13 +231,14 @@ function resolveHit(e,trade){
   def.blocks++;q.guardWait=1.15;q.lastGuard=clock
   if(perfect){
    q.parry=0;def.parries++;meter(q,q.id===9?30:14);q.guard=Math.min(100,q.guard+23)
+   if(hasTech(q,0))q.hp=Math.min(100,q.hp+5)
    if(q.id===9){const prev=p.hp;hurt(p,4,true);def.damage+=prev-p.hp}
    p.atk=0;p.stun=p.hurtTime=.34;p.push=-dir*30;p.inputs=[];tell(q,'精准格挡')
    spark(e,'反制',0);return
   }
-  q.guard=Math.max(0,q.guard-(sup?46:special?30:heavy?23:13))
+  q.guard=Math.max(0,q.guard-(sup?(p.id===9?84:46):special?30:heavy?23:13))
   q.guardLag=light?.064:.12;q.push=dir*(light?27:special?59:31)
-  p.push=-dir*(light?19:special?30:12);meter(q,6);if(!special)meter(p,4)
+  p.push=-dir*(light?19:special?30:12);meter(q,hasTech(q,14)?15:6);if(!special)meter(p,4)
   if(q.guard<=0){
    q.stun=q.hurtTime=.68;q.block=false;q.guardLag=0;q.guardWait=1.6;tell(q,'防御崩溃')
    spark(e,'破防',2)
@@ -241,19 +248,24 @@ function resolveHit(e,trade){
   }
   return
  }
- const bonus=second?0:onStrike(p,q,e)
- let damage=Math.max(1,Math.round(((m?.damage??(sup?23:14))+bonus)*(e.boost?1.3:1)*Math.max(.48,1-combo*.13)))
+ if(!second)milestoneTest(p,q,e)
+ const bonus=second?0:extraDamage(p,q,e)+onStrike(p,q,e)
+ let damage=Math.max(1,Math.round(((m?.damage??arts[p.id][+sup].damage)+bonus)*(e.boost?1.3:1)*Math.max(.48,1-combo*.13)))
  if(blink&&!trade){
   if(second){damage=p.remainder;p.second=false}
   else {p.remainder=Math.ceil(damage/2);damage-=p.remainder;p.second=true}
  }else p.second=false
+ if(q.barrier&&!grab){
+  const absorb=Math.min(damage,q.barrier);damage-=absorb;q.barrier-=absorb
+  tell(q,'吸收 '+absorb,.6)
+ }
  const old=q.hp;hurt(q,damage);damage=old-q.hp
  s.hits++;s.damage+=damage
  if(grab)s.throws++
  if(special&&!q.hp)s.finishes++
  if(e.low)def.low++
  meter(q,second?0:modifier(4)?24:9)
- if(!special&&!second)meter(p,14)
+ if(!special&&!second)meter(p,hasTech(p,7)?21:14)
  const absorbed=e.armor&&q.hp>0
  if(!absorbed){
   const pursuit=q.bounce&&q.y>0&&!special
@@ -338,7 +350,7 @@ function tick(dt){
  if(phase!=='fight'){
   if((delay-=dt)>0)return
   if(phase==='intro'){skipIntro();return}
-  if(Math.max(...wins)>=2||round===3||['survival','trial'].includes(mode)){ended=true;finishMatch();return}
+  if(Math.max(...wins)>=2||round===3||['survival','trial','daily','lab','mirror'].includes(mode)){ended=true;finishMatch();return}
   round++;setupRound();roundReady();return
  }
  if(mode==='practice'&&lessonDone)return

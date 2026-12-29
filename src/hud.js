@@ -91,6 +91,7 @@ function combatHUD(){
  targets=[];buttons=[]
  if(cuts.length){cinematic(cuts[0]);if(touchOn())virtualPad();fieldButton(662,8,116,52,'暂停',pauseMatch);return}
  rect(0,0,1440,164,grad(0,0,0,164,'#040916fa','#030914cc','#03091400'))
+ boxOverlay()
  for(const p of fighters)playerHUD(p)
  fieldButton(653,6,134,50,'Ⅱ  暂停',pauseMatch)
  label(mode==='practice'?'∞':Math.ceil(time),720,113,54,white,'center','italic bold')
@@ -110,7 +111,7 @@ function combatHUD(){
   const keys=['','lj','u','jki'][lesson]
   const sequence=touchOn()?'':'    /    '+[...keys].map(k=>keyName(k)).join(' → ')
   textFit(lesson?drills[lesson]+sequence:dummies[dummy]+'   ·   最高 '+stat[0].max+' 连击   ·   最大伤害 '+stat[0].peak,720,206,672,25,white,'center')
-  if(!lessonDone)fieldButton(652,234,136,49,'重置',restartTraining)
+  if(!lessonDone)trainingPanel()
   if(lessonDone){
    rect(0,0,1440,810,'#030717ad')
    tile(361,220,718,353,'#10192b',gold,2)
@@ -123,13 +124,14 @@ function combatHUD(){
  }
  if(touchOn())virtualPad()
  const x=touchOn()?542:720,w=touchOn()?480:1080
- const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':['星环擂台','极光之城','赤月山巅'][stageNo-1]
+ const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:['星环擂台','极光之城','赤月山巅','星轨钟楼','深海实验室','事件视界'][stageNo-1]
  let help=touchOn()?'轻拳 → 重拳 → 必杀':'轻拳 '+keyName('j')+'  →  重拳 '+keyName('k')+'  →  必杀 '+keyName('i')+'   /   格挡 '+keyName('l')+'   ·   投技 '+keyName('u')
  if(mode==='practice')help=fighters[0].history.map(s=>{
   const k=s.at(-1).toLowerCase()
   return s.slice(0,-1)+(touchOn()?keyNames[actions.indexOf(k)]:keyName(k))
  }).join('  ›  ')||'移动靠近对手'
- if(mode==='trial')help=trials[trial][1]
+ if(mode==='trial'||mode==='daily')help=trials[trial][1]
+ if(mode==='lab')help=activeRun.tech.map(i=>experiments[i][0]).join('  ·  ')||'击败对手，选择首项强化'
  if(mode==='arcade')help=stageTip(activeRun.index)
  if(mode==='local')help=touchOn()?'2P 使用键盘或手柄':'2P    '+actions.map(k=>keyName(k,1)).join('  ')
  textFit(heading,x,718,w,24,gold,'center')
