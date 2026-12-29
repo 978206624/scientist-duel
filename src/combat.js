@@ -224,8 +224,8 @@ function resolveHit(e,trade){
    spark(e,'反制',0);return
   }
   q.guard=Math.max(0,q.guard-(sup?46:special?30:heavy?23:13))
-  q.guardLag=light?.064:.12;q.push=dir*(light?32:61)
-  p.push=-dir*(light?24:30);meter(q,6);if(!special)meter(p,4)
+  q.guardLag=light?.064:.12;q.push=dir*(light?27:special?59:31)
+  p.push=-dir*(light?19:special?30:12);meter(q,6);if(!special)meter(p,4)
   if(q.guard<=0){
    q.stun=q.hurtTime=.68;q.block=false;q.guardLag=0;q.guardWait=1.6;tell(q,'防御崩溃')
    spark(e,'破防',2)
@@ -310,8 +310,8 @@ function practiceRecovery(){
   f.hp=Math.max(1,f.hp);f.mp=150
   if(!f.stun&&!f.atk&&clock-(f.impactAt??-10)>1.25){f.hp=100;f.guard=100}
  }
- if(lesson&&(!p.stun&&!q.stun&&!p.atk&&!q.atk&&!p.y&&!q.y)&&Math.abs(p.x-q.x)>240){
-  p.x=645;q.x=795;p.push=q.push=0;p.dir=1;q.dir=-1
+ if(lesson&&(!p.stun&&!q.stun&&!p.atk&&!q.atk&&!p.y&&!q.y)&&Math.abs(p.x-q.x)>(lesson===1?165:205)){
+  p.x=656;q.x=784;p.push=q.push=0;p.dir=1;q.dir=-1
  }
 }
 function tick(dt){

@@ -53,10 +53,10 @@ function makeFighter(i,id){
 }
 function setupRound(){
  cuts=[];fx=[];freeze=shake=slow=flash=zoom=clock=beat=0
- phase='intro';delay=1.65;time=99;winner=-1;paused=ended=false
+ phase='intro';delay=1.65;time=99;winner=-1;paused=ended=lessonDone=false
  fighters=[makeFighter(0,pick),makeFighter(1,cpu)]
  if(mode==='practice'){
-  fighters[0].x=645;fighters[1].x=795;fighters.forEach(p=>p.mp=150);lessonDone=false
+  fighters[0].x=656;fighters[1].x=784;fighters.forEach(p=>p.mp=150);lessonDone=false
   if(lesson===1)fighters[1].thinkAt=.95
  }
  if(mode==='survival'&&activeRun)fighters[0].hp=activeRun.health
