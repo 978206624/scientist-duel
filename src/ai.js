@@ -123,6 +123,7 @@ function think(p,q){
  const r=rng(),spam=q.pattern>=2&&clock-q.lastAttack<.94
  p.keys={};p.intent=''
  if(easy&&r<.26)return
+ if(tacticalSpecial(p,q,d,r,easy,fast))return
  // After observing three identical attempts, a hard opponent can wait outside
  // light range or punish with meter. No access to buffered player commands.
  if(fast&&spam&&q.pattern>=3&&!p.y&&isLight(q.lastKey)){

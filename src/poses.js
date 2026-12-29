@@ -120,6 +120,7 @@ function sheet(id,key){
 // to a neutral pose for one frame. All windows are read-only fractions of p.atk.
 function sequence(p,m,key){
  const direction=p.skill?.direction
+ if(p.skill?.minor)return direction==='前'?m.front:direction==='后'?m.i:m.k
  if(direction==='下'&&p.skill.foot)return m.sweep
  if((direction==='前'||p.band==='far')&&key==='k')return m.front
  if(key==='j'&&p.lights===2)return m.jab
@@ -185,6 +186,11 @@ function strikePose(p,v,m){
  if(throwing&&p.hit){
   v.dx-=13*drive
   v.pitch-=sin(pi*cap(tail*1.45,0,1))*.16
+ }
+ if(p.skill?.minor){
+  if(dash){v.pitch+=.16*drive;v.trail=.8*drive}
+  else if(low){v.lift+=(p.id===6?48:83)*drive;v.pitch-=.24*drive;v.compress+=.16*engage-.11*drive}
+  else {v.dx-=29*drive;v.pitch-=.13*drive}
  }
  if(power)v.pitch+=sin(pi*min(1,pre))*(key==='o'?-.1:-.035)
  if(p.band==='far'){v.dx+=11*drive;v.pitch+=.041*drive}

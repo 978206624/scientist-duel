@@ -180,16 +180,25 @@ function resultActions(s,x){
  const cell=(510-10*(extra.length-1))/Math.max(1,extra.length)
  extra.forEach(([name,fn],i)=>button(62+i*(cell+10),713,cell,67,name,fn,false,22))
 }
+function minorList(id){
+ return Object.values(directional[id]).map(m=>m.direction+'+'+keyName('i')+' '+m.name).join('    /    ')+'   ·   各 30 气'
+}
 function specialMenu(){
  const id=pick
  textFit(roster[id]+'    /    '+profiles[id][0],72,291,1100,36,gold)
  textFit('课题    '+researchGoals[id],74,339,1220,24,ice)
  arts[id].forEach((a,i)=>{
-  const y=375+167*i
-  tile(70,y,1300,147,'#121c32',edge)
+  const y=363+124*i
+  tile(70,y,1300,115,'#121c32',edge)
   textFit(keyName(i?'o':'i')+'    '+(i?supers[id]:skills[id]),98,y+51,465,31,white)
   textFit((i?100:50)+' 能量   /   基础伤害 '+a.damage+'    ·    距离 '+a.range+'    ·    起手 '+Math.ceil(a.time*a.at*120)+' 步',560,y+50,770,22,gold,'left')
-  textFit(a.desc,99,y+106,1200,24,dim)
+  textFit(a.desc,99,y+93,1200,24,dim)
  })
- textFit('每秒 120 个模拟步。训练场支持判定框、冻结及单步观察。',72,757,1280,22,dim)
+ Object.values(directional[id]).forEach((m,i)=>{
+  const x=72+i*437
+  tile(x,619,425,105,'#121c32',edge)
+  textFit(m.direction+' + '+keyName('i')+'   '+m.name,x+19,659,390,26,gold)
+  textFit(['突进','远程','对空 · 收招慢'][i]+'   /   30 气   /   伤害 '+m.damage,x+19,701,390,22,white)
+ })
+ textFit('前后随朝向变化，斜下优先对空。命中可接超杀，被挡后近身可被反击。',72,766,1280,22,dim)
 }

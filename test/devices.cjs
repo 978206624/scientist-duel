@@ -38,6 +38,26 @@ require('./harness.cjs')(async()=>{
  navigator.getGamepads=()=>[null,p];pollPads()
  assert.equal(view,'pause');assert.equal(held.size,0);assert.ok(!a.keys.l&&!b.keys.s)
  p.buttons[4].pressed=false;pollPads();resumeMatch();home()
+ canvas.getBoundingClientRect=()=>({left:0,top:0,width:1440,height:810})
+ mode='vs';pick=0;cpu=7;await begin()
+ for(const kind of ['keyboard','touch','pad'])for(const [dir,x,y,code] of [
+  ['前',.8,.2,'ArrowRight'],['后',-.8,.1,'KeyA'],['下',.6,.8,'ArrowDown']
+ ]){
+  setupRound();skipIntro()
+  const f=fighters[0];f.mp=30
+  if(kind==='keyboard'){
+   kb(code,true);kb('KeyI',true);kb('KeyI',false);kb(code,false)
+  }else if(kind==='pad'){
+   p.axes=[x,y];p.buttons[7].pressed=true;pollPads()
+   p.axes=[0,0];p.buttons[7].pressed=false;pollPads()
+  }else{
+   const [pad,...keys]=touchLayout()
+   pointerDown(touch(pad,8,x*pad.r,y*pad.r));pointerDown(touch(keys.find(b=>b.k==='i'),9))
+   pointerEnd({pointerId:9});pointerEnd({pointerId:8})
+  }
+  tickN(1);assert.equal(f.skill,directional[0][dir],kind+dir);assert.equal(f.mp,0)
+ }
+ home()
  settings('home');subpage=3;binding=4;bindKey('KeyJ')
  assert.equal(mapping[0][4],'Numpad1');assert.equal(mapping[1][4],'KeyJ')
  assert.equal(new Set(readSave().mapping.flat()).size,28)

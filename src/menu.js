@@ -238,7 +238,7 @@ function manual(){
  header('操作指南','C O N T R O L S    /    M O V E S')
  ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析','四种跳跃','进阶攻防'].forEach((n,i)=>button(70+i*187,157,176,62,n,()=>{if(i===6){openRules('guide');return}subpage=i;dirty=true},subpage===i))
  if(subpage===0){
-  const desc=['向左移动','向右移动','轻点小跳，按住普通跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','消耗 50 能量','消耗 100 能量，起手霸体']
+  const desc=['向左移动','向右移动','轻点小跳，按住普通跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','单按 50 气，前 / 后 / 下 + 必杀 30 气','消耗 100 能量，起手霸体']
   actions.forEach((k,i)=>{
    const x=72+656*Math.floor(i/7),y=250+(i%7)*66
    tile(x,y,135,53,'#1d3049',edge)
@@ -249,7 +249,7 @@ function manual(){
  }else if(subpage===1){
   const rows=[
    ['轻击起手','轻击命中后可接重击。连续使用同一轻击，第 3 次起挥空会延长收招。'],
-   ['能量连段','轻拳 → 重拳 → 必杀 → 超杀。后两招共需 150 能量，可提前输入。'],
+   ['能量连段','轻拳 → 重拳 → 必杀 → 超杀。方向必杀接超杀共需 130 气，主必杀接超杀需 150 气。'],
    ['上下段','站立格挡防普通与空中打击。按下蹲防防普通与低扫。投技破两种防御。'],
    ['精准格挡','命中前短按格挡会打断对方。超杀和投技不能精准格挡。'],
    ['防御槽','生命条下白色细条代表防御。持续格挡将耗尽它，被破防后会短暂失去行动。'],
@@ -270,6 +270,7 @@ function manual(){
    line(71,y+55,1370,y+55,edge)
   })
   textFit('投技   '+row.u.name+'      必杀   '+skills[pick]+'      超杀   '+supers[pick]+'        /        数字为基础伤害',73,718,1280,22,ice)
+  textFit(minorList(pick),73,765,1280,22,gold)
  }else if(subpage===4)specialMenu()
  else if(subpage===5)jumpGuide()
  else guideRows([
@@ -373,6 +374,7 @@ function pauseMenu(){
  label(names[0]+'     /     '+names[1],x,204,36,white,'left')
  if(mode==='practice'){
   if(rematch)button(74,681,438,68,'返回再战',replayAfterDrill)
+  textFit(minorList(pick),x,734,710,20,gold)
   label('训练项目',x,274,23,ice,'left')
   button(960,233,343,56,'专项训练   ›',()=>openView('courses'),false,23)
   lessons.forEach((l,i)=>button(x+360*(i%2),303+Math.floor(i/2)*82,344,68,l,()=>{setCourse(i);restartTraining();resumeMatch()},currentCourse()===i))

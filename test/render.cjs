@@ -6,11 +6,14 @@ require('./harness.cjs')(async()=>{
   pick=id;cpu=(id+1)%10;mode='local'
   await begin();assert.equal(view,'fight')
   renderSize(id%2?960:1440);draw()
-  for(const k of ['j','m','i','o']){
+  for(const command of ['j','m','i','o','di','ai','si']){
    setupRound();skipIntro()
    const [p,q]=fighters
    p.mp=150;p.x=655;q.x=785
+   const k=command.at(-1)
+   if(command.length===2)input(command[0],true)
    input(k,true);input(k,false);tick(1/120)
+   if(command.length===2)assert.ok(p.skill.minor&&!cuts.length)
    if(cuts.length){
     const cut=cuts[0]
     draw()
@@ -23,6 +26,7 @@ require('./harness.cjs')(async()=>{
    for(let i=0;i<95&&!p.hit;i++)tick(1/120)
    assert.ok(p.hit,'expected hit '+roster[id]+' '+k)
    draw()
+   if(command.length===2&&p.hit&&id===0)capture('minor-'+command)
    for(let i=0;i<24;i++)tick(1/120)
    draw()
   }

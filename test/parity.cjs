@@ -1,6 +1,12 @@
 // Node 24. Run the real game, then optionally repeat with only the V2.4 jump
 // hooks restored. The latter must match the old full-state trace byte for byte.
 require('./harness.cjs')(async()=>{
+ // Replay historical traces with V2.8 direction selection disabled only in this process.
+ const current=process.argv.includes('--v28')
+ if(!current){
+  specialDirection=()=>''
+  tacticalSpecial=()=>false
+ }
  const before=process.argv.includes('--v25')
  const classic=process.argv.includes('--classic')
  const legacy=process.argv.includes('--legacy-jumps')
@@ -61,7 +67,7 @@ require('./harness.cjs')(async()=>{
  const actual=guard.digest('hex')
  const assert=require('node:assert/strict')
  assert.equal(frames,75600)
- assert.equal(actual,legacy?'2a87dfe3c2d0716c2972bc0f5672336fe7018f595df924a8b830a6a7101da092'
+ assert.equal(actual,current?'a310cfa6760fd6ba1c4c318be842854f377ca023efa66eec88f81cdb8ef3f226':legacy?'2a87dfe3c2d0716c2972bc0f5672336fe7018f595df924a8b830a6a7101da092'
   :classic?'75b8f1493898c1374e6cc8eaa3524794e101d1beabc61fe3166ba695f71c7226':!before?'bc80e3a867206e996c4403f4a29c52f5a42e7e2dc0827284a950436686987c52':'bae4ebd9f7da2080f59680decf2d24e8d858299debc612cc939dc79e0f8cd26b')
- console.log('OK · 90 ordered pairs, '+frames+' fixed-step states match '+(legacy?'V2.4 with legacy jumps':before?'V2.5':classic?'V2.6 classic':'V2.7 advanced'))
+ console.log('OK · 90 ordered pairs, '+frames+' fixed-step states match '+(current?'V2.8':legacy?'V2.4 with legacy jumps':before?'V2.5':classic?'V2.6 classic':'V2.7 advanced'))
 }).catch(e=>{console.error(e.stack.slice(0,460));process.exitCode=1})

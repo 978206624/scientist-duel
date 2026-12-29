@@ -183,7 +183,7 @@ function pollPads(){
   const p=pads[j],side=twoPlayers()?(pads.length===1?1:j):0
   const x=p.axes[0]||0,y=p.axes[1]||0
   const axis={12:y<-.57,13:y>.57,14:x<-.43,15:x>.43}
-  for(let i=0;i<16;i++){
+  for(const i of [12,13,14,15,0,1,2,3,4,5,6,7,8,9,10,11]){
    const src='pad'+p.index+'-'+i,down=!!(p.buttons[i]?.pressed||axis[i])
    if(down===!!padHistory.get(src))continue
    padHistory.set(src,down)

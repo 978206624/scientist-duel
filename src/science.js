@@ -49,7 +49,7 @@ function echo(p,q,label,amount,delay,radius,again=0){
  p.echo={target:q.i,x:q.x,t:delay,track:Math.max(.05,delay-.54),radius,label,amount,again}
 }
 function scientistBonus(p,q,e){
- if(!e.special)return 0
+ if(!e.special||e.m?.minor)return 0
  let bonus=0
  const big=e.sup
  switch(p.id){
@@ -123,11 +123,11 @@ function physicsStep(p,q,dt){
 function boxes(p,q){
  const at=contactAt(p),t=p.atk?1-p.atk/p.total:0
  const grab=p.type==='u',follow=p.linked&&q.bounce
- const arc=p.skill&&!grab?trajectory(p.skill,Math.min(1.35,t/at)):0
+ const arc=p.skill?.minor?p.skill.dy:p.skill&&!grab?trajectory(p.skill,Math.min(1.35,t/at)):0
  const reach=strikeRange(p)+(follow?50:0)
  const low=p.skill?.direction==='下'&&p.skill.foot
  const mid=low?572:grab?483:472
- const v=grab?3:follow?270:p.cast?202:141
+ const v=grab?3:follow?270:p.skill?.minor?(p.skill.direction==='下'?244:117):p.cast?202:141
  const h=grab?2:low?47:95
  const extent=reach-47
  return {at,t,open:!!p.atk&&t>=at&&t<=at+activeSpan(p)&&(!p.hit||p.second),

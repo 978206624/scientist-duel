@@ -115,7 +115,7 @@ function virtualPad(cue){
  for(const {k,x,y,r} of buttons){
   const pad=k==='pad',focus=k===cue||pad&&cue&&'adws'.includes(cue)
   const held=pad?stickPos.some(Boolean):p.keys[k]
-  const costMet=p.mp>=(cost[k]||0)&&(k!=='b'||p.mp>=50)
+  const costMet=p.mp>=energyCost(p,k,k==='i'?specialDirection(p):'')&&(k!=='b'||p.mp>=50)
   const skill='iob'.includes(k),col=focus?gold:skill?'#ffbf45':'knm'.includes(k)?'#9ee4ff':'#7cefff'
   const tint=pad?'#bed9ff':col
   c.save()

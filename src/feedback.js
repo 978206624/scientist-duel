@@ -8,7 +8,7 @@ function impactMark(e,msg,level){
  const h=Math.max(0,Math.min(hit.y+hit.h,body.y+body.h)-Y)
  const x=X+w*(dir>0?.24:.76),y=Y+h*(e.low?.72:e.high?.26:.5)
  const zone=e.low||y+q.y>531?'leg':e.high||y+q.y<435?'head':'body'
- return {x,y,t:.46,s:msg,level,dir,theme:p.id,foot:m?.foot,zone,
+ return {x,y,t:.46,s:msg,level,dir,theme:p.id,minor:m?.minor?m.direction:null,foot:m?.foot,zone,
   guard:e.guard,perfect:e.perfect,grab:e.grab,super:e.sup,finish:q.hp===0,
   target:q.i,serial:p.serial,at:clock,angle:Math.atan2(y-(460-p.y),Math.max(84,e.d))}
 }
@@ -33,7 +33,7 @@ function stageCamera(dt,demo){
 function drawImpact(f){
  const slam=f.grab&&f.level===2
  const u=cap(1-f.t/.46,0,1),L=f.level,B=f.guard&&L===0
- const C=f.perfect?'#a9faff':B?'#56bdff':f.theme===0?'#ff9c26':f.theme===1?'#5cdeff':palette[f.theme]
+ const C=f.minor&&!B?minorColor(f.theme,f.minor):f.perfect?'#a9faff':B?'#56bdff':f.theme===0?'#ff9c26':f.theme===1?'#5cdeff':palette[f.theme]
  const angle=f.grab?-.48:f.angle
  const fade=Math.max(0,1-u*1.52),small=prefs.lite||view==='feed'||canvas.width<1200
  if(fade>0){
@@ -41,7 +41,7 @@ function drawImpact(f){
   const force=(B?.75:.67+.23*L)*(f.finish?1.13:1)
   c.scale(force,force)
   c.globalAlpha=fade
-  if(prefs.flash)glow(0,0,86+u*83,C+'bd')
+  if(prefs.flash&&(!f.minor||!minorReduced()))glow(0,0,86+u*83,C+'bd')
   if(B){
    // A small shield on block, a second rim and four pointed facets on perfect guard.
    const r=40+105*u
@@ -51,6 +51,8 @@ function drawImpact(f){
     for(let n=0;n<4;n++){c.rotate(pi/2);poly([0,-6,9,0,0,r+48,-9,0],'#e8ffff',C,2)}
     oval(0,0,r*1.25,r*1.25,null,'#d8ffff',3)
    }
+  }else if(f.minor){
+   minorImpact(f,u,C)
   }else{
    // Silhouette first, bright enamel core second. Keep the contact readable on bright stages.
    const reach=1+u*.74,burst=cap(1-u*3,0,1)
