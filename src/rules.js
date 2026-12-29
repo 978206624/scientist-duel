@@ -27,6 +27,8 @@ const modeTitles={arcade:'街机挑战',vs:'自由对战',local:'本地双人',p
 const lessons=['自由训练','格挡反击','投技破防','必杀连段']
 const dummies=['静止木桩','持续站防','防后反击','实战 AI']
 const drills=['自由练习 · 双方自动恢复','挡住重拳后，立刻用轻拳反击','靠近防守的对手，使用投技','近身依次轻拳、重拳、必杀']
+const venues=['自动轮换','星环擂台','极光之城','赤月山巅','星轨钟楼','深海实验室','事件视界']
+let venue=0
 const pi2=Math.PI*2, cap=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const artRandom=Math.random.bind(Math)
 let seed=1
@@ -71,6 +73,7 @@ function setupRound(){
   colors[p.i]=pick===cpu?(p.i?'#78dfff':'#ffd069'):palette[p.id];names[p.i]=roster[p.id];moves[p.i]=skills[p.id]
  }
  stageNo=boss?6:1+((round-1+(activeRun?.index||0)+(['trial','daily'].includes(mode)?trial:0))%6)
+ if(venue&&['vs','local'].includes(mode))stageNo=venue
  stormX=720;stormTick=0
 }
 function skipIntro(){if(phase==='intro'&&!paused){phase='fight';delay=0;note(640,.18,.07)}}

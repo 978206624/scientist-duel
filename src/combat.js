@@ -219,7 +219,13 @@ function spark(e,msg,level){
  fx.push({x:q.x-dir*50,y:((m?.foot&&m.direction==='下')?570:448)-q.y,t:.46,
   s:msg,level,dir,theme:p.id,foot:m?.foot})
  freeze=Math.max(freeze,[.03,.045,.074,.105][level])
+ q.impactWeight=[.022,.049,.096,.136][level]
+ if(!q.hp){
+  q.finisher=true;focus=q.x;zoom=Math.max(.15,zoom);freeze=Math.max(freeze,.16)
+  if(prefs.flash)flash=.09
+ }
  shake=Math.max(shake,[3,5,10,16][level]);impactSound(level)
+ strikeAccent(!q.hp?'finish':e.perfect?'parry':e.guard?'block':e.grab?'grab':'strike',p)
 }
 function resolveHit(e,trade){
  const {p,q,k,m,grab,special,sup,heavy,light,guard,perfect,dir,combo,second,blink}=e

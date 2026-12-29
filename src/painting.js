@@ -21,7 +21,10 @@ const cOld=c;c=bg.getContext("2d");
 rect(0,0,1440,810,grad(0,0,0,600,'#060517','#191338','#61427a','#16132e'))
 for(let i=0;i<2000;i++){let x=artRandom()*1440,y=artRandom()*560;oval(x,y,artRandom()*1.6,1,'#fff9')}
 glow(720,330,305,'#ffb986');glow(720,330,157,'#fff4bd')
-if(stageNo>1){
+if(stageNo===4)clockTower()
+else if(stageNo===5)abyss()
+else if(stageNo===6)horizon()
+else if(stageNo>1){
  let city=stageNo===2,C=city?'#58ffe2':'#ff9861'
  rect(0,150,1440,405,grad(0,150,0,555,'#13152a00',city?'#168c99':'#bd453c'))
  for(let x=0;x<1440;x+=36){
@@ -29,17 +32,21 @@ if(stageNo>1){
  if(city){rect(x,554-h,36,h,'#102339');for(let y=561-h;y<553;y+=13)for(let a=4;a<32;a+=10)if(Math.sin(y*a)>0)rect(x+a,y,5,4,C+'88')}
  else poly([x-180,553,x,500-h,x+165,553],'#261733','#fa806544')
  }
+ if(city)cityExtras();else peakExtras()
 }else for(let i=0;i<2;i++){c.save();if(i){c.translate(1440,0);c.scale(-1,1)}
-let b=document.createElement('canvas');b.width=610;b.height=650;let d=b.getContext('2d');let n=i?cpu:pick;d.globalAlpha=.47;if(n===i)d.drawImage(pics[i],-5,-22,600,1066);else{if([4,7].includes(n)){d.translate(600,0);d.scale(-1,1)}d.drawImage(portraits[n],0,38,570,570)};d.globalAlpha=1;d.globalCompositeOperation='destination-in';d.fillStyle=grad(200,0,585,0,'white','#ffffffad','#fff0');d.fillRect(0,0,610,650);c.drawImage(b,0,0);c.restore()}
+let b=document.createElement('canvas');b.width=610;b.height=650;let d=b.getContext('2d');let n=i?cpu:pick;d.globalAlpha=.27;if(n===i)d.drawImage(pics[i],-5,-22,600,1066);else{if([4,7].includes(n)){d.translate(600,0);d.scale(-1,1)}d.drawImage(portraits[n],0,38,570,570)};d.globalAlpha=1;d.globalCompositeOperation='destination-in';d.fillStyle=grad(200,0,585,0,'white','#ffffffad','#fff0');d.fillRect(0,0,610,650);c.drawImage(b,0,0);c.restore()}
 rect(0,0,1440,650,grad(0,0,0,650,'#060516','#09061b22','#0d09225a','#090619'))
+if(stageNo===1){
 for(let i=0;i<4;i++)oval(720,331,185+i*26,178+i*25,null,'#ffdf9680')
 for(let j=0;j<120;j++){let a=j*pi/60;let r=j%5?198:210;poly([720+188*Math.cos(a),331+188*Math.sin(a),720+r*Math.cos(a),331+r*Math.sin(a)],null,'#ffe399aa',2)}
 oval(720,331,116,116,grad(690,200,800,450,'#05051a','#221535','#823e51'),'#ffefbd',4)
 for(let i of [-1,1])oval(720,331,325,49,null,'#ffe3a397',1.7,i*.31)
 glow(643,244,65,'#fff3ab');oval(643,244,6,6,'white')
-rect(0,553,1440,257,grad(0,553,0,810,'#594769','#211935','#080719','#050512'))
-for(let i=-30;i<=30;i++)poly([720+i*58,553,720+i*130,810],null,'#cf9eff44')
-for(let y of [555,577,611,662,737])rect(0,y,1440,2,'#c4acff44')
+}
+const theme=skyTones[stageNo-1]
+rect(0,553,1440,257,grad(0,553,0,810,theme+'82','#211935','#080719','#050512'))
+for(let i=-30;i<=30;i++)poly([720+i*58,553,720+i*130,810],null,theme+'44')
+for(let y of [555,577,611,662,737])rect(0,y,1440,2,theme+'44')
 for(let r of [380,560,590,813,824])oval(720,641,r,r*.16,null,grad(0,0,1440,0,'#ffc764','#fff5cb','#bd77ff'),r==590?4:1)
 rect(0,551,1440,4,grad(0,0,1440,0,...colors));rect(0,620,1440,190,grad(0,620,0,800,'#08071b00','#070617eb'))
 c=cOld;scaledStage=null}
@@ -150,7 +157,7 @@ function motionFrame(p,id){
  if(p.roll)return 32
  if(p.stun)return 28+Math.min(2,Math.floor(3*(1-p.stun/p.hurtTime)))
  if(p.atk){
-  const at=p.skill?.at??.40,progress=1-p.atk/p.total,after=(progress-at)/(1-at),
+  const at=contactAt(p),progress=1-p.atk/p.total,after=(progress-at)/(1-at),
    offset=({j:10,k:14,n:19,m:23,u:14,i:33,o:33})[p.type],heavy=offset===14||offset===23
   if(progress<at)return offset+(progress>=at*.51?1:0)
   return offset+(heavy?(after<.29?2:after<.63?3:4):after<.46?2:3)
@@ -166,7 +173,7 @@ function fighter(p,highlight){
  [sx,sy]=builds[id],[lean,hz,,step,jab,heavy,cast,kick,guard,wind,start]=styles[id],
  S=Math.sin,K=Math.cos,t=clock*hz+i,b=S(t),r=atk?1-atk/p.total:0,
  kicking=!!atk&&p.skill?.foot,move=kicking?0:type==='j'?1:type==='k'?2:5,
- contact=p.skill?.at??.40,
+ contact=contactAt(p),
  launch=contact*(.49+start*.6),
  ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},
  ramp=(a,z)=>ease((r-a)/(z-a)),
@@ -409,7 +416,7 @@ function cinematic({p,big,length,t,right}){
 function ultimate(p){
  const n=p.i?cpu:pick,q=fighters[1-p.i],t=1-p.atk/p.total,
  C=['#ffac37','#9bdfff','#68baff','#93ff66','#48deff','#47ffbc','#bb83ff','#54ff98','#ffd162','#ff8752'][n],
- D=Math.abs(q.x-p.x),Y=p.y-q.y,u=Math.min(1,t/.43),hit=Math.max(0,(t-.43)/.57),
+ D=Math.abs(q.x-p.x),Y=p.y-q.y,u=Math.min(1,t/contactAt(p)),hit=Math.max(0,(t-contactAt(p))/(1-contactAt(p))),
  A=Math.min(94,D*.44),B=A+(D-A)*u,X=D-40,S=Math.sin,K=Math.cos
  c.save();c.globalAlpha=Math.min(1,t*9,(1-t)*5)
 
@@ -446,7 +453,7 @@ function ultimate(p){
  }
  for(let j=0;j<4;j++)oval(D,Y+135,48+44*j,10+j*8,null,C,2)
  for(let j=-3;j<=3;j++){
- let x=D+j*49,y=Y-330+455*Math.min(1,(t/(.43+.07*Math.abs(j)))**2),r=j?21:43
+ let x=D+j*49,y=Y-330+455*Math.min(1,(t/(contactAt(p)+.07*Math.abs(j)))**2),r=j?21:43
  if(j)y-=120*hit*Math.abs(j)
  rect(x-r*.5,y-180,r,180,grad(x,y-180,x,y,'#ff990000','#ffb624cc'))
  glow(x,y,2*r,'#ffab22');c.save();c.translate(x,y);c.rotate(.3*j+t)
@@ -650,13 +657,7 @@ else{
  }
  c.drawImage(scaledStage,0,0,1440,810)
 }
-for(let j of [-1,1]){
- let t=clock*.8*j,x=720+308*Math.cos(t),y=331+j*99*Math.cos(t)+47*Math.sin(t)
- glow(x,y,32,'#ffdaa2');oval(x,y,5,5,'#fff9d9')
-}
-for(let n=0;n<56;n++){
-let x=(n*313+Math.sin(clock+n)*12)%1440,y=625-(clock*26+n*121)%470
-oval(x,y,1+n%3*.52,1.8,colors[+(x>720)]+'ad')}
+environmentFX()
 let casting=fighters.filter(p=>p.atk&&'io'.includes(p.type))
 drawFields();if(phase==='intro')for(let p of fighters)entrance(p,false)
 if(!prefs.lite)for(let p of casting)burst(p)
@@ -680,8 +681,8 @@ for(let p of order){
   c.save();c.translate(p.x,623)
   if(id===3)c.transform(1,0,-.21*p.dir*h,1-.29*h,0,0)
   if(id===5)c.transform(1+.08*h,0,.11*Math.sin(delay*7)*h,1,0,0)
-  c.translate(-p.x,-623);fighter(p);c.restore();entrance(p,true)
- }else fighter(p)
+  c.translate(-p.x,-623);actor(p);c.restore();entrance(p,true)
+ }else actor(p)
 }
 if(pick===cpu&&phase==='fight'){
  for(const p of fighters){
@@ -694,7 +695,7 @@ if(!prefs.lite)for(let p of casting){
 
  c.save()
  if(p.type==='o'){
-  const q=fighters[1-p.i],x=p.x+(q.x-p.x)*Math.min(1,(1-p.atk/p.total)/.43)
+  const q=fighters[1-p.i],x=p.x+(q.x-p.x)*Math.min(1,(1-p.atk/p.total)/contactAt(p))
   c.translate(x,455-p.y);c.scale(1.32,1.32);c.translate(-x,p.y-455)
  }
  ultimate(p);c.restore()

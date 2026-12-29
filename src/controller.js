@@ -40,7 +40,10 @@ function menuKey(code){
  if(view==='select'){
   if(code==='KeyR'&&!fixedPair()){cpu=randomRival();dirty=true;return}
   if(/^Digit[123]$/.test(code)&&mode!=='local'&&mode!=='mirror'){setLevel(+code.at(-1)-1);return}
-  if(code==='KeyQ'||code==='KeyE'){if(mode==='trial')cycleTrial(code==='KeyQ'?-1:1);return}
+  if(code==='KeyQ'||code==='KeyE'){const step=code==='KeyQ'?-1:1
+   if(mode==='trial')cycleTrial(step)
+   if(mode==='vs'||mode==='local')cycleVenue(step)
+   return}
   if(code==='KeyF'&&!fixedPair()){selectionSide^=1;dirty=true;return}
   if(['KeyA','KeyD','KeyW','KeyS'].includes(code)){
    const n=selectionSide?cpu:pick
@@ -65,6 +68,7 @@ function keyboard(e){
  if(!code||e.metaKey||e.altKey||e.ctrlKey)return
  if(code.startsWith('Arrow')||code==='Space'||code==='Tab'||code==='Enter')e.preventDefault()
  if(e.repeat)return
+ if(mapping.some(row=>row.includes(code))&&view==='fight')e.preventDefault()
  if(binding!==null){bindKey(code);return}
  if(code==='KeyT'){toggleSound();return}
  if(view!=='fight'||lessonDone){menuKey(code);return}

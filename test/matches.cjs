@@ -58,4 +58,22 @@ require('./harness.cjs')(async()=>{
  }
  assert.equal(book.crowns,1);assert.equal(book.run,null)
  console.log('OK · a full five-stage campaign cleared in '+(count-35)+' attempts, including the boss')
+ const last=count
+ chooseMode('lab');setLevel(0);pick=4
+ activeRun=labRun(pick,0,90210)
+ book.run={...activeRun}
+ await begin()
+ for(let stage=0;stage<6;stage++){
+  assert.equal(activeRun.index,stage)
+  complete()
+  assert.ok(summary.victory,'expedition stage '+stage)
+  if(stage<5){
+   resumeRun();assert.equal(view,'draft')
+   takeResearch(book.run.offer[0])
+   for(let wait=0;wait<300&&view==='loading';wait++)await new Promise(r=>setTimeout(r,8))
+  }
+ }
+ assert.equal(count-last,6);assert.equal(book.expeditions,1)
+ assert.equal(book.run,null)
+ console.log('OK · one complete 6-fight expedition via player commands and 5 research choices')
 }).catch(e=>{console.error(e.stack?.slice(0,1100));process.exitCode=1})

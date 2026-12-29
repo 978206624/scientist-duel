@@ -13,7 +13,13 @@ function think(p,q){
   return
  }
  const level=boss?difficulties[Math.min(2,1+(activeRun?.level??1))]:difficulty,fast=level===difficulties[2],easy=level===difficulties[0]
- if(p.stun||p.down){p.keys={};p.thinkAt=clock+.035;return}
+ if(p.stun||p.down){
+  if(fast||boss){
+   if(p.down&&q.x>180&&q.x<1260&&d<296&&p.hp<60)p.queuedRise=true
+   if(p.taken>=3)p.reversal=clock+.24
+  }
+  p.keys={};p.thinkAt=clock+.035;return
+ }
  if(p.atk||p.roll||p.recover){
   p.keys={}
   if(p.clean&&p.afterHit>.052&&p.tried!==p.serial){
@@ -29,9 +35,30 @@ function think(p,q){
   }
   return
  }
+ // A third connected light leaves a long recovery. Buffer a genuine forward kick,
+ // or spend meter to keep distance, without skipping startup or cancel rules.
+ if(p.reversal>clock&&!p.y&&q.atk&&q.hit&&isLight(q.type)){
+  p.reversal=0;p.keys={};p.intent=''
+  if(p.mp>=100){p.action='o';return}
+  if(d<274){p.intent=d>174?'前':'';p.action='n';return}
+  if(p.mp>=50&&d<arts[p.id][0].range){p.action='i';return}
+ }
  if(p.keys.w&&p.v<=0)p.keys.w=false
  if((fast||boss)&&q.echo&&q.echo.t<.27&&Math.abs(q.echo.x-p.x)<q.echo.radius&&!p.y&&!p.guardLag){
   p.keys={w:true};p.jump=true;p.thinkAt=clock+.3;return
+ }
+ // Use a recent failed heavy or cast as a chance to intercept a predictable approach.
+ if(fast&&!p.y&&p.guardLag===0&&d<333&&clock>=(p.interceptAt||0)){
+  const exposed=q.recover>.048||q.atk&&!q.hit&&1-q.atk/q.total>contactAt(q)+activeSpan(q)
+  if(exposed&&!isLight(q.type)&&!q.down){
+   p.keys={};p.intent='';p.interceptAt=clock+.33
+   if(p.mp>=100){p.action='o';return}
+   if(d<287){p.intent=d>176?'前':'';p.action=d<170?'j':'n';return}
+   if(p.mp>=50){p.action='i';return}
+  }
+  if(d<252&&q.series?.length>=4&&/[jn][km]/.test(q.series.slice(0,-1))&&isLight(q.lastKey)&&!q.stun&&q.atk&&!q.hit&&!p.parryCD){
+   p.keys={l:true};p.parryCD=.67;p.parry=.115;p.thinkAt=clock+.14;p.interceptAt=clock+.35;return
+  }
  }
  // React to previously observed strings. Never inspect the input buffer.
  if(q.routine&&q.serial!==p.observation){

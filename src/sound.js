@@ -34,6 +34,10 @@ function note(f,d,g,w='triangle',end=f){
 setInterval(()=>{
  if(view!=="fight"||!prefs.music||muted||paused||ended)return
  let n=beat++%64,b=[38,34,41,36][n>>4],hz=k=>440*2**((k-69)/12)
+ // Layer percussion on the existing score for each arena and final phase.
+ if(stageNo%2===0&&n%8===7)note(314,.085,.049,'triangle',70)
+ if(stageNo>=4&&n%8===2)note(hz(b+12),.18,.045,'sine',hz(b))
+ if((boss||fighters.some(p=>p.hp<=25))&&n%4===3)note(116,.113,.095,'sine',49)
  if(n%4===0)note(145,.18,.19,'sine',39)
  if(n%4===2)note(7200,.046,.016,'square',2700)
  if(n%8===4)note(320,.11,.045,'sawtooth',85)
@@ -60,6 +64,48 @@ function toggleSound(){
  prefs.sound=!prefs.sound
  if(prefs.sound&&!prefs.volume)prefs.volume=3
  syncVolume()
- if(!muted)unlockSound()
+ if(!muted)unlockSound();else stopAnnouncer()
  persist();dirty=true
+}
+// Use an installed local Mandarin voice only. Network voices are never selected.
+let spokenRound='',voiceActive=false
+function stopAnnouncer(){
+ if(voiceActive)window.speechSynthesis?.cancel()
+ voiceActive=false
+}
+function localVoice(){
+ try{return window.speechSynthesis?.getVoices().find(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang))}catch{return null}
+}
+function announce(words){
+ if(!prefs.announce||muted||!window.SpeechSynthesisUtterance)return
+ const v=localVoice()
+ if(!v)return
+ try{
+  stopAnnouncer()
+  const msg=new window.SpeechSynthesisUtterance(words)
+  msg.voice=v;msg.lang=v.lang;msg.rate=1.13;msg.volume=prefs.volume*.17
+  msg.onend=()=>{voiceActive=false}
+  window.speechSynthesis.speak(msg);voiceActive=true
+ }catch{voiceActive=false}
+}
+function roundSound(){
+ spokenRound=''
+ if(mode!=='practice')announce(boss?'首领战':('第'+round+'回合'))
+}
+function commentaryStep(){
+ if(phase==='result'&&spokenRound!=='finish'){
+  spokenRound='finish'
+  announce(winner<0?'平局':names[winner]+'获胜')
+ }
+}
+function strikeAccent(kind,p){
+ if(kind==='parry'){
+  note(871,.18,.067,'sine',1860);note(1440,.21,.035,'triangle',2880)
+ }else if(kind==='grab'){
+  note(123,.26,.11,'sine',32);note(252,.19,.038,'sawtooth',64)
+ }else if(kind==='finish'){
+  note(65,.74,.155,'sine',21);note(392,.56,.046,'triangle',98)
+ }else if(kind==='block')note(392,.08,.045,'square',275)
+ else if(p.skill?.foot)note(204,.19,.047,'triangle',49)
+ else note(128,.14,.071,'sine',38)
 }

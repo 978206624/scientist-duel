@@ -34,7 +34,12 @@ function readSave(){
  try{
   const raw=localStorage.getItem(saveKey)||localStorage.getItem('scientist-duel.star.v1')
   if(!raw){const prev=localStorage.getItem('scienceFighters.difficulty');if(prev&&/^[012]$/.test(prev))s.skill=+prev;return s}
-  const v=JSON.parse(raw)
+  return decodeStats(JSON.parse(raw))
+ }catch{localOK=false}
+ return s
+}
+function decodeStats(v){
+ const s=fresh()
   if(![1,2].includes(v.version))return s
   if(Array.isArray(v.ranks))s.ranks=v.ranks.filter(r=>r&&Object.hasOwn(modeTitles,r.mode)&&[r.pick,r.cpu,r.date,r.points,r.progress,r.level].every(Number.isSafeInteger)&&roster[r.pick]&&roster[r.cpu]&&difficulties[r.level]).slice(0,64)
   for(const [k,x] of Object.entries(s)){
@@ -51,7 +56,6 @@ function readSave(){
   const r=v.run
   if(r&&['arcade','survival','lab'].includes(r.kind)&&[r.index,r.player,r.next,r.health,r.level,r.seconds].every(Number.isFinite)&&
    [r.player,r.next,r.level,r.index].every(Number.isInteger)&&roster[r.player]&&roster[r.next]&&difficulties[r.level]&&r.index>=0&&(r.kind!=='arcade'||r.index<5)&&r.health>=1&&r.health<=100&&r.seconds>=0&&(r.kind!=='lab'||validLab(r)))s.run=r
- }catch{localOK=false}
  return s
 }
 function allowedKey(k){
@@ -113,7 +117,8 @@ async function begin(){
  if(view==='loading')return
  const token=++runningToken
  if(activeRun){pick=activeRun.player;cpu=activeRun.next}
- book.chosen=pick;persist()
+ if(mode!=='daily')book.chosen=pick
+ persist()
  difficulty=difficulties[activeRun?.level??book.skill]
  boss=mode==='mirror'||mode==='lab'&&activeRun.index===5||mode==='arcade'&&activeRun.index===4
  if(mode==='daily')difficulty=difficulties[1]
@@ -128,7 +133,7 @@ async function begin(){
  openView('fight');roundReady()
 }
 function roundReady(){
- clearTape();clearControls()
+ clearTape();clearControls();roundSound()
  if(mode==='practice')skipIntro()
  backdrop();note(330,.32,.06,'triangle',660)
 }

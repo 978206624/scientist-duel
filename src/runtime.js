@@ -27,7 +27,7 @@ function mainFrame(now){
    tick(1/120);sampleRound();accumulator-=1/120
   }
   if(view==='fight'){
-   arena(wall)
+   commentaryStep();arena(wall)
    combatHUD();syncAccess()
   }
  }

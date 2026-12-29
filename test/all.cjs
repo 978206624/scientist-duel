@@ -13,10 +13,13 @@ for(const name of art)assert.deepEqual(Buffer.from(packed[name].split(',')[1],'b
 assert.equal((offline.match(/<script>/g)||[]).length,1)
 assert.ok(!/<script src|<link |\bfetch\s*\(|XMLHttpRequest|new WebSocket/.test(offline))
 console.log('OK · self-contained scripts and 26 byte-identical WebPs')
-for(const t of ['fight','mechanics','training'])run('test/'+t+'.cjs')
+for(const t of ['fight','mechanics','training','science'])run('test/'+t+'.cjs')
 for(const flag of [[],['--packed']]){
- for(const t of ['devices','flow'])run('test/'+t+'.cjs',...flag)
+ for(const t of ['devices','flow','expedition'])run('test/'+t+'.cjs',...flag)
 }
 run('test/matches.cjs','--packed')
-for(const t of ['flow','render'])run('test/'+t+'.cjs','--packed',...process.argv.includes('--render')?['--render']:[])
-if(process.argv.includes('--balance'))run('test/balance.cjs','10','--extra','--pairs')
+for(const t of ['flow','render','expedition','scenes'])run('test/'+t+'.cjs','--packed',...process.argv.includes('--render')?['--render']:[])
+if(process.argv.includes('--balance')){
+ run('test/balance.cjs','10','--extra','--pairs')
+ run('test/patterns.cjs','10','--csv')
+}

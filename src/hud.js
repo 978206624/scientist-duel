@@ -2,6 +2,7 @@ let touchSeen=false,buttons=[],stickPos=[0,0]
 const touchOn=()=>prefs.control===1||prefs.control===0&&touchSeen
 function drawFields(){
  for(const p of fighters){
+  fieldSignals(p)
   if(p.zone>0){
    glow(p.zx,582,207,'#fec36155')
    for(let i=0;i<3;i++)oval(p.zx,620-i*23,174,22,'#ffca5510',gold,2)
@@ -39,7 +40,7 @@ function playerHUD(p){
  label(p.hp,i?842:598,43,29,white,i?'left':'right','italic bold')
  textFit(traitText(p),i?1043:397,132,174,19,col,a)
  label(p.mp+'%',i?842:598,129,20,p.mp>=100?gold:white,i?'left':'right')
- const s=p.noticeTime?p.notice:p.boost?'爆气  '+p.boost.toFixed(1)+'s':p.caption?(p.skill?.name||(p.type==='o'?supers[p.id]:p.type==='i'?skills[p.id]:'')):''
+ const s=p.noticeTime?p.notice:p.barrier?'护盾  '+p.barrier:p.chill?'迟滞  '+p.chill.toFixed(1)+'s':p.codeTime?'复写就绪':p.boost?'爆气  '+p.boost.toFixed(1)+'s':p.caption?(p.skill?.name||(p.type==='o'?supers[p.id]:p.type==='i'?skills[p.id]:'')):''
  if(s){
   const X=i?1126:57;tile(X,153,258,43,'#081226d9',col,1)
   textFit(s,X+129,183,231,22,p.noticeTime?gold:white,'center')
@@ -124,7 +125,7 @@ function combatHUD(){
  }
  if(touchOn())virtualPad()
  const x=touchOn()?542:720,w=touchOn()?480:1080
- const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:['星环擂台','极光之城','赤月山巅','星轨钟楼','深海实验室','事件视界'][stageNo-1]
+ const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:venues[stageNo]
  let help=touchOn()?'轻拳 → 重拳 → 必杀':'轻拳 '+keyName('j')+'  →  重拳 '+keyName('k')+'  →  必杀 '+keyName('i')+'   /   格挡 '+keyName('l')+'   ·   投技 '+keyName('u')
  if(mode==='practice')help=fighters[0].history.map(s=>{
   const k=s.at(-1).toLowerCase()
@@ -136,5 +137,6 @@ function combatHUD(){
  if(mode==='local')help=touchOn()?'2P 使用键盘或手柄':'2P    '+actions.map(k=>keyName(k,1)).join('  ')
  textFit(heading,x,718,w,24,gold,'center')
  textFit(help,x,760,w,20,white,'center')
+ if(mode!=='practice'&&phase==='fight'&&time<=10&&time>0)rect(642,116,156*time/10,5,'#ff7658')
  if(flash>0&&prefs.flash&&!prefs.lite)rect(0,0,1440,810,'rgba(255,248,230,'+flash*2.55+')')
 }

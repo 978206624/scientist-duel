@@ -51,6 +51,12 @@ function stars(){
  for(let n=0;n<4;n++)oval(1115,349,364+n*68,361+n*68,null,'#95c7ff10')
 }
 function openView(v){
+ if(v!=='fight')stopAnnouncer()
+ if(prefs.shake&&canvas.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&
+   !['load','loading','fight','replay'].includes(v)){
+  canvas.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:148,easing:'ease-out'})
+ }
  view=v;targets=[];cursor=0;dirty=true;binding=null;clearControls()
  if(v!=='fight'&&canvas.width!==1440)renderSize(1440)
  canvas.style.cursor='default'
@@ -153,7 +159,11 @@ function selectMenu(){
   label(trials[trial][0]+(book.trials&(1<<trial)?'  ✓':''),720,270,25,gold)
   textFit(trials[trial][1],720,329,395,20,dim,'center')
  }else{
-  label('VS',720,284,60,gold,'center','italic 900')
+  if(mode==='local'||mode==='vs'){
+   button(526,232,62,52,'‹',()=>cycleVenue(-1))
+   button(852,232,62,52,'›',()=>cycleVenue(1))
+   textFit('舞台  /  '+venues[venue],720,267,248,21,gold,'center')
+  }else label('VS',720,284,60,gold,'center','italic 900')
   if(mode==='local')textFit('2P   '+keyName('a',1)+' '+keyName('d',1)+'  +  '+keyName('j',1)+'  '+keyName('k',1)+'    /    手柄',720,333,396,22,dim,'center')
   else button(596,296,248,51,'随机对手',()=>{cpu=randomRival();dirty=true},false,20)
  }
@@ -163,6 +173,7 @@ function selectMenu(){
  rosterGrid(562,pick,chooseFighter,cpu)
  textFit(({arcade:'五场三局两胜，击败最终首领。每战自动保存。',practice:'可随时暂停，切换训练方式或查看出招表。',survival:'一局定胜负，每次胜利恢复 15 点生命。',local:'一只手柄默认控制 2P，两只手柄按连接顺序分配。',trial:'左右切换实验规则，一局定胜负。',vs:'三局两胜  /  每回合 99 秒'})[mode],720,791,1240,19,dim,'center')
 }
+function cycleVenue(d){venue=(venue+d+venues.length)%venues.length;dirty=true}
 function cycleTrial(d){trial=(trial+d+trials.length)%trials.length;dirty=true}
 function archive(){
  const id=archiveId,C=palette[id]
@@ -193,7 +204,9 @@ function records(){
   label(name,x+91,y+42,25,on?gold:white,'left')
   textFit(req,x+91,y+76,308,19,dim)
  })
- textFit(localOK?'当前设备自动保存   /   训练与双人对战不计入单人胜率':'浏览器限制了本地存储，进度暂时只在本次游玩中保留。',70,766,1280,21,dim)
+ textFit(backupStatus||(localOK?'设备本地保存   /   训练与双人不计入单人胜率':'浏览器存储受限，请导出存档备份。'),70,766,826,21,dim)
+ button(955,729,197,57,'导出存档',exportProgress,false,21)
+ button(1170,729,200,57,'导入存档',pickProgress,false,21)
 }
 function guide(from){previous=from;subpage=0;openView('guide')}
 function manual(){
@@ -256,6 +269,8 @@ function setPref(key,max){
  if(key==='volume')prefs.sound=prefs.volume>0
  if(key==='sound'&&prefs.sound&&!prefs.volume)prefs.volume=3
  if(prefs.sound)unlockSound()
+ if(!prefs.announce||!prefs.sound)stopAnnouncer()
+ if(key==='announce'&&prefs.announce)announce('语音已开启')
  syncVolume();dirty=true;persist()
 }
 function opts(){
@@ -270,7 +285,7 @@ function opts(){
    const x=70+i%2*663,y=257+Math.floor(i/2)*109
    tile(x,y,634,90,'#101c32',edge)
    label(n,x+28,y+56,26,white,'left')
-   button(x+390,y+12,224,66,choices?choices[prefs[k]]:prefs[k]?'开启':'关闭',()=>setPref(k,choices?.length),!choices&&prefs[k],23)
+   button(x+390,y+12,224,66,choices?choices[prefs[k]]:k==='announce'&&prefs[k]&&!localVoice()?'缺少本地语音':prefs[k]?'开启':'关闭',()=>setPref(k,choices?.length),!choices&&prefs[k],23)
   })
   textFit(subpage===0?'语音使用设备上的中文语音包。缺少本地语音时仅保留屏幕提示。':'精简布局保留轻拳、重拳、格挡、翻滚、投技、必杀。触屏仅控制 1P。',70,743,1260,22,dim)
  }else{
@@ -359,7 +374,7 @@ function messageMenu(){
 }
 function renderMenu(){
  targets=[];c.save();stars()
- const render={home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
+ const render={restore:restoreMenu,home:homeMenu,hub:hubMenu,day:dailyMenu,ranks:ranksMenu,draft:draftMenu,chapter:chapterMenu,select:selectMenu,archive,records,guide:manual,settings:opts,pause:pauseMenu,results:resultMenu}[view]||messageMenu
  render();c.restore();dirty=false
  if(cursor>=targets.length)cursor=0
 }
@@ -372,5 +387,6 @@ function goBack(){
  if(view==='confirm'){openView('select');return}
  if(view==='chapter'&&chapterEnd){openView('results');return}
  if(view==='replay'){openView('results');return}
+ if(view==='restore'){cancelRestore();return}
  if(view!=='load'&&view!=='loading'&&rosterReady)home()
 }

@@ -68,5 +68,13 @@ require('./harness.cjs')(async()=>{
  assert.equal(JSON.stringify([book,fighters,stat,clock,seed,wins]),state)
  home();chooseMode('lab');startRun();await ready();settle(false);assert.equal(book.run,null)
  assert.equal(JSON.parse(localStorage.getItem('scientist-duel.star.v1')).won,27)
+ const before=JSON.stringify(book)
+ openView('records')
+ assert.ok(!previewBackup('{"version":2}'));assert.equal(JSON.stringify(book),before)
+ assert.ok(previewBackup(before));cancelRestore();assert.equal(JSON.stringify(book),before)
+ const changed={...book,won:121,played:321}
+ assert.ok(previewBackup(JSON.stringify(changed)));applyBackup()
+ assert.equal(view,'home');assert.equal(readSave().won,121)
+ console.log('OK · backup preview, cancel, restore and invalid data')
  console.log('OK · 6-stage expedition, draft save, upgrades, mirror, daily seed, records, V1 import, frame controls, replay isolation')
 }).catch(e=>{console.error(e.stack.slice(0,1300));process.exitCode=1})
