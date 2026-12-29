@@ -8,6 +8,7 @@ function sampleRound(){
  if(mode==='practice'||view!=='fight'||sampleStep++%5)return
  const pair=fighters.map(p=>({...p,keys:{...p.keys},inputs:null,history:null,echo:p.echo?{...p.echo}:null}))
  pair.forEach((copy,i)=>{
+  if(copy.leap)copy.leap={...copy.leap}
   tails.set(copy,healthTrail(fighters[i]))
   grappleArt.copy(fighters[i],copy)
  })

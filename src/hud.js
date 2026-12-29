@@ -124,7 +124,7 @@ function virtualPad(cue){
   if(pad){
    for(let i=0;i<4;i++){
     c.save();c.translate(x,y);c.rotate(i*pi/2)
-    const lit=focus&&cue==='wdsa'[i]
+    const lit=focus&&cue==='wdsa'[i]||i===0&&!p.leap&&(jumpMotion.primed(p)||p.run)
     poly([-13,-80,0,-96,13,-80],lit?gold:'#d9efff')
     if(lit)oval(0,-84,20,20,gold+'66',gold,3)
     c.restore()
@@ -180,7 +180,7 @@ function combatHUD(){
  }
  if(touchOn())virtualPad(hint?.key)
  const x=touchOn()?(prefs.leftHand?922:518):720,w=touchOn()?362:1080
- const heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:venues[stageNo]
+ let heading=mode==='trial'?trials[trial][0]+(modifier(1)&&clock%10>=8?' · 减速中':''):mode==='arcade'?titles[activeRun.index]+'   /   第 '+(activeRun.index+1)+' 战':mode==='survival'?'生存挑战   /   '+activeRun.index+' 连胜':mode==='practice'?'按键历史':mode==='lab'?'科研远征    /    '+(activeRun.index+1)+' · 6':mode==='mirror'?'镜像密室':mode==='daily'?'每日挑战  /  '+trials[trial][0]:venues[stageNo]
  let help=touchOn()?'轻拳 → 重拳 → 必杀':'轻拳 '+keyName('j')+'  →  重拳 '+keyName('k')+'  →  必杀 '+keyName('i')+'   /   格挡 '+keyName('l')+'   ·   投技 '+keyName('u')
  if(mode==='practice')help=fighters[0].history.map(s=>{
   const k=s.at(-1).toLowerCase()
@@ -191,6 +191,12 @@ function combatHUD(){
  if(mode==='arcade')help=stageTip(activeRun.index)
  if(mode==='local')help=touchOn()?'2P 使用键盘或手柄':'2P    '+actions.map(k=>keyName(k,1)).join('  ')
  if(drill&&mode==='practice')help=exerciseHint()
+ if(mode==='practice'&&!currentCourse()){
+  const {leap:j,lastJump:last}=fighters[0]
+  if(j)heading=j.cut?jumpMotion.names[j.kind]+(j.dive?'  ·  急降':'  ·  腾空'):'起跳'
+  else if(last&&clock-last.at<1.4)heading=jumpMotion.names[last.kind]+(last.dive?'  ·  急降':'')+'  /  '+last.age.toFixed(2)+' 秒'
+  else if(!fighters[0].history.length)help='轻拨 ↑ 小跳   ·   ↓ 接 ↑ 中跳或大跳'
+ }
  textFit(heading,x,718,w,24,gold,'center')
  textFit(help,x,760,w,20,white,'center')
  if(mode!=='practice'&&phase==='fight'&&time<=10&&time>0)rect(651,147,138*time/10,5,'#ff7658')

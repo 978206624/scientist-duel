@@ -236,6 +236,47 @@ function hurtPose(p,v,m){
  }
  v.flash=mark&&!mark.guard&&prefs.flash?max(0,1-age/.093)*.38:0
 }
+// Lift, tuck, extend, plant, takeoff pitch, landing compression and tuck time.
+// All ten share collision geometry and timing. These samples only affect the art.
+const jumps=[
+ [37,55,39,54,.071,.093,.32], // Newton
+ [37,55,39,40,.038,.081,.37], // Einstein
+ [ 2, 6, 1, 1,.114,.089,.34], // Galileo
+ [ 2, 6,13,19,.099,.109,.42], // Darwin
+ [ 2, 6, 8, 1,.064,.068,.29], // Tesla
+ [ 2, 6, 1,15,.044,.082,.36], // Curie
+ [ 2, 6,10, 1,-.146,.049,.39], // Hawking
+ [ 2, 6,12, 1,.085,.071,.30], // Turing
+ [ 2, 6, 1,15,.123,.122,.43], // Mendeleev
+ [ 2, 6, 1, 1,.092,.078,.35]  // Faraday
+]
+function jumpPose(p,v){
+ const j=p.leap,[lift,tuck,extend,,tilt,,fold]=jumps[p.id]
+ const [length,apex]=jumpMotion.arcs[j.kind]
+ // The two arcs in a pair share the first 100 ms, including their pose.
+ const t=j.age/j.scale,top=apex/120,end=length/120
+ const r=t<.1?t*2.5:t<top?.25+.25*(t-.1)/(top-.1):.5+.5*(t-top)/(end-top)
+ const dive=j.dive,boost=j.kind%2,chair=p.id===6,way=j.dir*p.dir
+ const set=ramp(r,.014,.15),folded=ramp(r,fold-.09,fold+.085)
+ const drop=dive?1:ramp(r,.56,.82),brace=ramp(r,.87,1)
+ v.key=r<fold?lift:r<(boost?.72:.68)&&!dive?tuck:extend
+ v.pitch=tilt*(1-folded)+drop*(chair?.073:-.057)+way*(boost?.048:.021)*Math.sin(pi*r)
+ v.dx=way*(boost?11:6)*(set-brace)
+ v.compress=(chair?.056:.108)*(1-set)-.044*(set-folded)+.035*(folded-drop)+.045*brace
+ if(chair)v.wheel=(p.x-j.origin)*p.dir/43
+ if(boost&&way)v.trail=.38*(1-ramp(r,.19,.77))
+}
+function landingPose(p,v,u){
+ if(p.atk||p.roll||p.wake||p.guardLag||p.recover||p.block||p.v)return
+ const {kind,dir,dive}=p.touchdown,[,,,plant,,depth]=jumps[p.id]
+ const force=dive?1.18:[.72,.86,1,1.12][kind]
+ const t=cap(u/(.73+.22*force),0,1),sink=(.53+.47*ramp(t,0,.14))*(1-ramp(t,.14,.53))
+ const bounce=sin(pi*ramp(t,.47,1)),weight=p.walk?.42:1
+ if(!p.walk&&t<.42)v.key=plant
+ v.compress+=depth*force*weight*(sink-.24*bounce)
+ v.pitch+=(p.id===6?.04:.067)*force*weight*(sink-.3*bounce)
+ v.dx+=dir*p.dir*force*weight*(8*sink-2*bounce)
+}
 function groundedPose(p,v,m){
  const id=p.id,theta=clock*m.breath+p.i,cycle=p.cycle||0
  if(phase==='intro'){
@@ -254,6 +295,7 @@ function groundedPose(p,v,m){
  }
  if(p.stun){hurtPose(p,v,m);return}
  if(p.atk){strikePose(p,v,m);return}
+ if(p.leap){jumpPose(p,v);return}
  if(p.wake>0){
   const t=1-p.wake/.18
   v.key=t<.51?m.low:t<.79?m.guard:m.idle;v.compress=.054*(1-t)
@@ -296,7 +338,7 @@ function groundedPose(p,v,m){
  v.compress+=(id===6?.006:.012+.006/m.weight)*breath
  v.pitch+=.012*sin(theta-.65)
  if(p.recover){v.key=m.low;v.pitch+=min(.12,p.recover)*.94}
- if(p.land>.11&&id!==6)v.key=m.low
+ if(p.land>.11&&!p.touchdown&&id!==6)v.key=m.low
 }
 function roundPose(p,v,m){
  // The V2.1 clock starts at 1.9, and is held during the KO hit stop.
@@ -339,7 +381,8 @@ function sample(p){
  if(phase==='fight')grappleArt.pose(p,v,m)
  if(p.land&&phase==='fight'&&!p.stun&&!p.down){
   const u=1-p.land/.22
-  v.compress+=.062*sin(u*pi2)*Math.exp(-u*2.5)
+  if(p.touchdown)landingPose(p,v,u)
+  else v.compress+=.062*sin(u*pi2)*Math.exp(-u*2.5)
  }
  if(v.down){
   if(p.id<2&&v.down>.91){
@@ -452,7 +495,12 @@ function draw(p,highlight){
   if(!v.down)glow(anchor,515-v.air,167,col+'35')
   if(phase!=='result')armorHalo(p)
   if(v.dust!==undefined)dust(p.x,v.dust,1,'#ffe1a4')
-  else if(p.land>0&&phase==='fight')dust(p.x,1-p.land/.22,.68,col)
+  else if(phase==='fight'){
+   const j=p.leap,land=p.touchdown
+   if(j&&j.age<.17)dust(j.origin,j.age/.17,j.kind%2?.87:.47,col)
+   else if(land&&p.land>0)dust(land.x,1-p.land/.22,land.dive?1:[.45,.68,.79,.97][land.kind],col)
+   else if(p.land>0)dust(p.x,1-p.land/.22,.68,col)
+  }
   if(p.walk&&!p.y&&!p.stun&&!p.atk&&phase==='fight'&&!lite){
    const step=abs((p.cycle||0)/pi)%1
    if(step<.48)dust(p.x-dir*63*p.stepDir,step/.48,p.run?.82:.27,'#c9b5a7')
@@ -467,7 +515,7 @@ function draw(p,highlight){
  c.rotate(angle);c.scale(narrow,1-v.compress)
  const stamp=(shift=0)=>c.drawImage(group[id],x,y,w,h,-W/2+shift,-H,W,H)
  if(trail>.01&&!prefs.lite){
-  const n=lite?1:2,way=p.retreat?-1:1
+  const n=lite?1:2,way=p.retreat?-1:p.leap?.dir&&!a?p.leap.dir*p.dir:1
   for(let i=n;i>=1;i--){
    c.save();c.globalAlpha*=trail*(i===1?.44:.17)
    stamp(-way*i*(id===1||id===7?42:29));c.restore()

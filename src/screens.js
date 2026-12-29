@@ -4,7 +4,7 @@ function homeMenu(){
  showcase()
  atom(90,56,26,gold)
  label('星 环 擂 台',131,66,26,white,'left')
- label('VOL.  02     /     2.4',333,64,17,dim,'left')
+ label('VOL.  02     /     2.5',333,64,17,dim,'left')
  textFit('S C I E N T I S T    D U E L',70,136,512,18,gold)
  c.save();c.translate(60,238);c.transform(1,0,-.09,1,0,0);c.shadowColor=ink;c.shadowBlur=17
  textFit('科学家对决',0,0,575,104,grad(0,-103,0,3,white,'#fff2c8','#f4af49'),'left','900')

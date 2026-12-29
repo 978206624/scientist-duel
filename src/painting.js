@@ -425,7 +425,7 @@ for(let p of order){
   for(let j=0;j<26;j++)trace(4,k=>[k*(16+u*42)*Math.cos(j*7)+12*Math.sin(k*j),k*(19+u*51)*Math.sin(j*7)],j%3?colors[1-p.i]:'white',3)
   c.restore()
  }
- if(clock-p.dust<.32){
+ if(!p.leap&&clock-p.dust<.32){
  const u=(clock-p.dust)/.32
  for(let j=-7;j<=7;j++)oval(p.x+j*(9+19*u),620-42*u*(1-u)*(j*j%5),12+19*u,5+12*u,'rgba(255,222,172,'+(.45*(1-u))+')')
  }

@@ -5,7 +5,7 @@ const path=require('node:path')
 process.chdir(path.resolve(__dirname,'..'))
 const run=(...args)=>execFileSync(process.execPath,args,{stdio:'inherit'})
 run('build.mjs')
-const offline=fs.readFileSync('dist/scientist-duel-v2.4.html','utf8')
+const offline=fs.readFileSync('dist/scientist-duel-v2.5.html','utf8')
 const packed=JSON.parse(offline.match(/const packed=(\{[^\n]+\})/)[1])
 const art=fs.readdirSync('assets').filter(p=>p.endsWith('.webp'))
 assert.equal(art.length,26)
@@ -21,25 +21,29 @@ const plates=Array.from(offline.matchAll(/(?:orrery|laureate):'data:image\/webp;
 assert.equal(plates.length,2)
 for(const [,bytes] of plates)assert.equal(Buffer.from(bytes,'base64').toString('ascii',8,12),'WEBP')
 console.log('OK · offline and deployment, two new plates, 26 byte-identical WebPs and original preview.png')
-// Locked to 2c137d6 (V2.3). Pose and impact rendering now have dedicated
-// grapple/animation tests. Include career + trainer in the byte lock.
+// V2.4 reference digest for unchanged modules, all sprites and the cover.
+// The two jump-sensitive modules also have a separate lock and a legacy trace.
 const digest=require('node:crypto').createHash('sha256')
-const locked='moves rules science ai combat journey backup world sound career trainer'.split(' ')
+const locked='moves rules science ai journey backup world sound career trainer'.split(' ')
 for(const file of locked)digest.update(fs.readFileSync('src/'+file+'.js'))
 for(const file of art.sort())digest.update(fs.readFileSync('assets/'+file))
 digest.update(fs.readFileSync('preview.png'))
-assert.equal(digest.digest('hex'),'e20de5396f0fc87dc3e3d94f754fd5dfe40a732d03e900b7c1c470962fa4bc16','unexpected change to V2.3 core, assets or cover')
-console.log('OK · V2.3 simulation parity, 11 locked modules, all 26 original images and cover')
+assert.equal(digest.digest('hex'),'ad85bb1356676799b95167e15074c09f195491789cff717c472782bdad87c582','change to V2.4 data, core, assets or cover')
+const motion=require('node:crypto').createHash('sha256')
+for(const file of ['combat','jumps'])motion.update(fs.readFileSync('src/'+file+'.js'))
+assert.equal(motion.digest('hex'),'790888d232e8a5e5dfd57293212d7f0461f26e7cf4cb83733a26197c8e12e98c','V2.5 combat or jump drift')
+console.log('OK · V2.4 core data, 10 modules, 26 images and cover, plus V2.5 combat and jump controller')
 for(const t of ['fight','mechanics','training','science'])run('test/'+t+'.cjs')
 for(const flag of [[],['--packed']]){
- for(const t of ['animation','grapples','interface','mobile','drills','comfort','feed','devices','flow','expedition'])run('test/'+t+'.cjs',...flag)
+ for(const t of ['jumps','animation','grapples','interface','mobile','drills','comfort','feed','devices','flow','expedition'])run('test/'+t+'.cjs',...flag)
 }
 run('test/matches.cjs','--packed')
 for(const t of ['flow','render','expedition','scenes',...process.argv.includes('--render')?['comfort','interface']:[]])run('test/'+t+'.cjs','--packed',...process.argv.includes('--render')?['--render']:[])
 if(process.argv.includes('--balance')){
+ run('test/parity.cjs','--packed','--legacy-jumps')
  run('test/parity.cjs','--packed')
  run('test/balance.cjs','10','--extra','--pairs')
  run('test/patterns.cjs','10','--csv')
  for(const f of ['matchups.csv','patterns.csv'])assert.deepEqual(fs.readFileSync('dist/'+f),fs.readFileSync('docs/'+f),'balance drift '+f)
- console.log('OK · both balance CSVs match V2.3')
+ console.log('OK · both balance CSVs match V2.5')
 }

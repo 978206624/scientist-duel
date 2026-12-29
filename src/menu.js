@@ -235,9 +235,9 @@ function records(){
 function guide(from){previous=from;subpage=0;openView('guide')}
 function manual(){
  header('操作指南','C O N T R O L S    /    M O V E S')
- ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析'].forEach((n,i)=>button(70+i*261,157,249,62,n,()=>{subpage=i;dirty=true},subpage===i))
+ ;['基础操作','攻防与连招','专属招式','手柄操作','必杀解析','四种跳跃'].forEach((n,i)=>button(70+i*218,157,205,62,n,()=>{subpage=i;dirty=true},subpage===i))
  if(subpage===0){
-  const desc=['向左移动','向右移动','轻点小跳，长按大跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','消耗 50 能量','消耗 100 能量，起手霸体']
+  const desc=['向左移动','向右移动','轻点小跳，按住普通跳','防低扫，按拳脚出低位招','连续轻击最多三次','命中可接必杀','可与轻拳交替','可用于浮空追击','防跳攻，临近命中精准格挡','配合方向闪避或倒地受身','近身时可破防','50 能量，7 秒伤害 +30%','消耗 50 能量','消耗 100 能量，起手霸体']
   actions.forEach((k,i)=>{
    const x=72+656*Math.floor(i/7),y=250+(i%7)*66
    tile(x,y,135,53,'#1d3049',edge)
@@ -270,6 +270,7 @@ function manual(){
   })
   textFit('投技   '+row.u.name+'      必杀   '+skills[pick]+'      超杀   '+supers[pick]+'        /        数字为基础伤害',73,718,1280,22,ice)
  }else if(subpage===4)specialMenu()
+ else if(subpage===5)jumpGuide()
  else guideRows([
   ['连接','使用标准布局手柄，先按一个按键让浏览器识别。菜单用方向键、A 确认、B 返回。'],
   ['移动','左摇杆或十字键控制移动、跳跃、蹲防。'],
@@ -279,6 +280,34 @@ function manual(){
   ['双人','一只手柄控制 2P。两只手柄按检测顺序控制 1P 和 2P。Start 暂停。'],
   ['键盘','默认 2P 使用方向键和数字小键盘。可在游戏设置中更改两名玩家的键位。']
  ])
+}
+function jumpGuide(){
+ const up=keyName('w'),down=keyName('s')
+ textFit('向上轻拨或按住，决定跳多高。先向下拨一下或跑起来，再起跳就能跳得更远。',73,274,1280,26,white)
+ jumpMotion.names.forEach((name,i)=>{
+  const x=71+i*329,boost=i%2,high=i>=2,col=boost?gold:ice
+  const [length]=jumpMotion.arcs[i]
+  tile(x,311,310,312,boost?'#271f20ee':'#10213cee',col+'a1',2)
+  label(name,x+22,361,33,col,'left')
+  label((length/120).toFixed(2)+' 秒',x+285,359,23,white,'right')
+  // Trace the same unimpeded forward jump used in play, at a common scale.
+  const y=511,start=x+27,z=.66
+  const p={x:0,dir:1,keys:{w:high,d:true},trapped:false}
+  jumpMotion.launch(p,false,!!boost)
+  p.leap.scale=p.leap.height=1
+  for(let h=0;h<=3;h++)line(start,y-h*39,x+285,y-h*39,h?edge+'77':dim)
+  c.beginPath();c.moveTo(start,y)
+  for(let n=0;n<length;n++){
+   jumpMotion.travel(p,1,1/120);jumpMotion.vertical(p,1/120)
+   c.lineTo(start+p.x*z,y-p.y*z)
+  }
+  paint(null,col,4)
+  oval(start,y,6,6,col);oval(start+p.x*z,y,7,7,ink,col,3)
+  textFit((boost?'先按 '+down+' 再':'')+(high?'按住 ':'轻点 ')+up,x+155,561,276,24,white,'center')
+  textFit(['近身快落','低空突进','越过低招','远距离切入'][i],x+155,599,280,22,col,'center')
+ })
+ textFit('轻点在 0.10 秒内松开。先下后上需在 0.20 秒内完成，摇杆上方亮金色时可跳得更远。',73,687,1290,23,gold)
+ textFit('斜上可选方向，双点前并按住可跑动。训练场自由练习会显示跳跃类型和实际滞空时间。',73,742,1290,22,dim)
 }
 function guideRows(rows){
  rows.forEach(([key,value],i)=>{

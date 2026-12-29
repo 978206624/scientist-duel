@@ -102,7 +102,9 @@ function stick(x,y){
  const dx=(x-pad.x)/pad.r,dy=(y-pad.y)/pad.r
  const m=Math.max(1,Math.hypot(dx,dy))
  stickPos=[dx/m,dy/m]
- const dir={a:dx/m<-.3,d:dx/m>.3,w:dy/m<-.48,s:dy/m>.46}
+ // An engaged up direction gets a small dead band for diagonal thumb drift.
+ const up=held.has('joyw')?.34:.48
+ const dir={a:dx/m<-.3,d:dx/m>.3,w:dy/m<-up,s:dy/m>.46}
  for(const k in dir)if(!dir[k])releaseSource('joy'+k)
  for(const k in dir)if(dir[k])pressSource('joy'+k,k)
 }

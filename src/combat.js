@@ -1,23 +1,25 @@
 // The input queue uses simulation time, so a hit stop never drops a buffered key.
 function directionOf(p){
  const k=p.keys,x=+!!k.d-!!k.a
- return p.y||p.v>0||k.w?'上':k.s?'下':x?x*p.dir>0?'前':'后':''
+ // A quick up tap may be released before this tick's second finger strikes.
+ return p.y||p.v>0||k.w||p.jump?'上':k.s?'下':x?x*p.dir>0?'前':'后':''
 }
 function clearInputs(){
  for(const p of fighters){
   p.inputs.length=0;p.keys={};p.jump=false;p.run=false;p.lastTap='';p.repeatKey=''
   p.parry=0;p.queuedRise=false
+  jumpMotion.clear(p)
  }
 }
 function input(k,on,i=0){
  const p=fighters[i]
  if(!p||paused||ended||isCPU(i)&&mode!=='practice')return
- if(!on){p.keys[k]=false;if(k===p.repeatKey)p.repeatKey='';return}
+ if(!on){if(k==='w')jumpMotion.release(p);p.keys[k]=false;if(k===p.repeatKey)p.repeatKey='';return}
  if(phase==='intro'){skipIntro();return}
  if(phase!=='fight'||p.keys[k])return
  p.keys[k]=true
  if(k==='l'&&!p.parryCD&&!p.stun&&!p.atk&&!p.roll&&!p.y){p.parry=.125;p.parryCD=.65}
- if(k==='w')p.jump=true
+ jumpMotion.press(p,k)
  if(k==='a'||k==='d'){
   const axis=k==='a'?-1:1
   if(p.lastTap===k&&clock-p.tapAt<.24&&!p.atk&&!p.stun&&!p.roll&&!p.y&&!p.recover){
@@ -69,8 +71,8 @@ function attack(p,k,dir=''){
   if(normal&&(p.y||p.v>0))dir='上'
   if(!normal)dir=''
   if(dir==='上'){
-   if(!p.y&&p.v<=0)p.v=p.trapped?445:695
-   if(heavy&&p.y>70)p.v=-480
+   if(!p.y&&p.v<=0&&!p.leap)jumpMotion.launch(p,true)
+   if(heavy&&p.y>70)jumpMotion.dive(p)
   }
   p.lights=light?(q.stun?q.taken+1:1):0
   p.block=false;p.warped=false;p.second=false;p.type=k;p.skill=techniques[p.id][dir+k]
@@ -127,8 +129,7 @@ function motion(p,dt){
  const q=fighters[1-p.i],k=p.keys
  const travel=p.push*(1-Math.exp(-15*dt));p.push-=travel;p.x+=travel
  const air=p.y>0
- p.y=Math.max(0,p.y+p.v*dt)
- p.v=p.y?p.v-(modifier(0)?1070:1600)*dt:0
+ jumpMotion.vertical(p,dt)
  if(p.flight){
   p.x+=p.flight*dt
   if(p.x<=90||p.x>=1350){
@@ -138,6 +139,7 @@ function motion(p,dt){
  }
  if(air&&!p.y){
   p.land=.22;p.retreat=p.flight=0
+  jumpMotion.land(p)
   if(p.bounce){p.bounce=false;p.thrown=false;p.down=true;p.dust=clock;p.spin=0;p.hurtTime=p.stun=.36}
  }
  const ground=!p.stun&&!p.atk&&!p.y&&!p.roll&&!p.recover
@@ -148,15 +150,12 @@ function motion(p,dt){
   if(p.action){attack(p,p.action,p.intent);p.action=''}
  }else useInputs(p)
  p.walk=!!(move&&!p.stun&&!p.atk&&!p.block&&!p.roll&&!p.guardLag&&!p.recover)
+ const running=p.run
  if(!p.walk||move!==p.dir||p.y)p.run=false
- if(p.jump&&ground&&!p.block&&!p.atk&&!p.guardLag&&!p.roll){p.v=p.trapped?450:695;p.rising=true;p.dust=clock}
- p.jump=false
- if(p.rising&&(!k.w||p.v<=0||p.stun)){
-  if(!p.stun)p.v=Math.min(p.v,410)
-  p.rising=false
- }
+ jumpMotion.takeoff(p,ground,running)
  if(p.roll)p.x+=p.rdir*dt*710
  else if(p.retreat&&!p.stun)p.x+=p.retreat*dt*590
+ else if(p.leap)jumpMotion.travel(p,move,dt)
  else if(p.walk)p.x+=move*dt*(p.run?750:355)*(p.trapped?.54:1)*(p.chill?.56:1)
  if(p.atk){
   const t=1-p.atk/p.total,m=p.skill,at=contactAt(p)
@@ -275,6 +274,7 @@ function resolveHit(e,trade){
  if(!absorbed){
   const pursuit=q.bounce&&q.y>0&&!special
   q.atk=q.roll=q.recover=q.guardLag=q.parry=0;q.clean=false;q.second=false
+  jumpMotion.interrupt(q)
   q.thrown=grab;q.stun=grab?.65:special?.92:heavy?.65:.28
   q.taken=light?q.taken+1:0
   q.walk=q.block=false;q.inputs.length=0;q.juggled=!!pursuit
